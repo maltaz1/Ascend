@@ -72,6 +72,7 @@ function Prayer() {
     <Screen
       title="Oração"
       subtitle="Um espaço para reflexão"
+      narrow
       right={
         messages.length > 0 && view === "chat" ? (
           <IconButton icon="refresh" label="Limpar conversa" onPress={() => setMessages([])} />
@@ -114,7 +115,7 @@ function Prayer() {
               <Txt muted>Escolha uma intenção ou escreva a sua:</Txt>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
                 {PRAYER_SUGGESTIONS.map(s => (
-                  <Card key={s.title} onPress={() => void send(s.prompt)} style={{ width: "47%", gap: 4, padding: 12 }}>
+                  <Card key={s.title} onPress={() => void send(s.prompt)} style={{ width: "48%", flexGrow: 1, gap: 4, padding: 12 }}>
                     <Glyph emoji={s.emoji} size={22} />
                     <Txt variant="h3">{s.title}</Txt>
                   </Card>

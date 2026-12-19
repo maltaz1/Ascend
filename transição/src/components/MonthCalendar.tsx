@@ -43,7 +43,7 @@ export function MonthCalendar({
       style={
         arrowColor
           ? { padding: 4 }
-          : { width: 32, height: 32, borderRadius: 6, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }
+          : { width: 32, height: 32, borderRadius: 10, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }
       }
     >
       <Ionicons name={icon} size={16} color={arrowColor ?? theme.ink} />
@@ -78,7 +78,7 @@ export function MonthCalendar({
                 style={{
                   minWidth: 32,
                   height: 30,
-                  borderRadius: 6,
+                  borderRadius: 10,
                   alignItems: "center",
                   justifyContent: "center",
                   backgroundColor: selected && selectedStyle === "filled" ? theme.primary : "transparent",

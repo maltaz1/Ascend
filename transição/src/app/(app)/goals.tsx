@@ -11,6 +11,7 @@ import { Button, Card, Input, Marginalia, Metric, Screen, Segmented, Sheet, Txt 
 import { LongTermGoalCard, WeeklyGoalCard, weeklyDays } from "@/components/rows";
 import { COMMON_FREQUENCIES, countActiveWeeklyGoals, getWeekConsistencyAverage, type WeeklyGoal } from "@/lib/weeklyGoals";
 import { fonts, resolveColor, useTheme } from "@/theme";
+import { Grid, useLayout } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
 import { Glyph, stripEmoji } from "@/components/Glyph";
 
@@ -39,6 +40,7 @@ function toWeekly(goal: Goal, days: boolean[]): WeeklyGoal {
 
 // Porta de pages/Goals.tsx ("Livro de objetivos").
 export default function GoalsScreen() {
+  const layout = useLayout();
   const data = useStore();
   const { isPro } = useAuth();
   const [filter, setFilter] = useState<LongFilter>("all");
@@ -55,7 +57,8 @@ export default function GoalsScreen() {
   const streakTotal = weekly.reduce((s, g) => s + (g.streak ?? 0), 0);
 
   return (
-    <Screen>
+    <Screen right={layout.desktop ? <Button label="Nova Meta" icon="add" onPress={() => setShowNew(true)} /> : undefined}>
+      {layout.desktop ? null : (
       <View style={{ gap: 10, paddingTop: 4 }}>
         <Marginalia>Metas · Livro de objetivos</Marginalia>
         <Txt variant="hero">O que você quer conquistar.</Txt>
@@ -66,6 +69,7 @@ export default function GoalsScreen() {
           <Button label="Nova Meta" icon="add" onPress={() => setShowNew(true)} />
         </View>
       </View>
+      )}
 
       <View style={{ gap: 4, marginTop: 8 }}>
         <Marginalia index="01">Semanais</Marginalia>
@@ -84,9 +88,11 @@ export default function GoalsScreen() {
             <Metric label="Ativas" value={String(active)} />
             <Metric label="Streak" value={String(streakTotal)} />
           </View>
-          {weekly.map(goal => (
-            <WeeklyGoalCard key={goal.id} goal={goal} habits={data.habits} />
-          ))}
+          <Grid min={400} gap={16}>
+            {weekly.map(goal => (
+              <WeeklyGoalCard key={goal.id} goal={goal} habits={data.habits} />
+            ))}
+          </Grid>
         </>
       ) : (
         <EmptySection
@@ -121,7 +127,11 @@ export default function GoalsScreen() {
           onAction={() => setShowNew(true)}
         />
       ) : (
-        longFiltered.map(goal => <LongTermGoalCard key={goal.id} goal={goal} />)
+        <Grid min={400} gap={16}>
+          {longFiltered.map(goal => (
+            <LongTermGoalCard key={goal.id} goal={goal} />
+          ))}
+        </Grid>
       )}
 
       <NewGoalSheet visible={showNew} onClose={() => setShowNew(false)} isPro={isPro} weeklyCount={weekly.length} longCount={longTerm.length} />
@@ -211,7 +221,7 @@ function NewGoalSheet({
   const choice = (selected: boolean) => ({
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 8,
+    borderRadius: 10,
     borderWidth: selected ? 1.5 : 1,
     borderColor: selected ? tint : theme.border,
     backgroundColor: selected ? `${tint}26` : "transparent",

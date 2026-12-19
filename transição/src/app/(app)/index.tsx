@@ -10,6 +10,7 @@ import { Corv, CorvSays, type CorvPose } from "@/components/Corv";
 import { QuoteCard } from "@/components/QuoteCard";
 import { useCheckPop } from "@/lib/motion";
 import { toggleHabitWithGoals, toggleTask, weeklyDays } from "@/components/rows";
+import { Columns, useLayout } from "@/components/responsive";
 import { fonts, resolveColor, useTheme, withAlpha } from "@/theme";
 import { Glyph, stripEmoji } from "@/components/Glyph";
 
@@ -69,6 +70,7 @@ function habitStreak(habit: Habit): number {
 // Porta da aba "Hoje" do web (pages/Today.tsx) no novo visual.
 export default function TodayScreen() {
   const theme = useTheme();
+  const layout = useLayout();
   const data = useStore();
   const today = getTodayString();
   const todayTasks = data.tasks.filter(task => task.date === today);
@@ -84,21 +86,8 @@ export default function TodayScreen() {
   const message = corvMessage({ hour, percent: overall, total, pending, streak });
   const goals = [...data.goals].sort((a, b) => Number(a.type !== "semanal") - Number(b.type !== "semanal") || a.title.localeCompare(b.title));
 
-  return (
-    <Screen>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Corv pose={headerPose(hour, overall, pending)} size={56} pop={overall >= 100} />
-        <View style={{ flex: 1 }}>
-          <Txt variant="label" muted>
-            {greeting()},
-          </Txt>
-          <Txt variant="h1" style={{ fontSize: 21 }} numberOfLines={1}>
-            {data.user.name?.split(" ")[0] || "você"}
-          </Txt>
-        </View>
-        <GlassIconButton icon="calendar-outline" label="Abrir calendário" onPress={() => router.push("/calendar")} />
-      </View>
-
+  const summary = (
+    <>
       <HeroCard>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
           <ProgressRing percent={overall} size={112} stroke={11}>
@@ -152,6 +141,12 @@ export default function TodayScreen() {
 
       <WeekStrip tasks={data.tasks} habits={data.habits} />
 
+    </>
+  );
+  const quoteBlock = (
+    <QuoteCard onPress={() => router.push("/tasks?novo=1")} />
+  );
+  const tasksBlock = (
       <Section title="Tarefas de hoje" link="Ver todas" onLink={() => router.replace("/tasks")}>
         {todayTasks.length === 0 ? (
           <EmptyState text="Nenhuma tarefa para hoje." />
@@ -160,8 +155,8 @@ export default function TodayScreen() {
         )}
       </Section>
 
-      <QuoteCard onPress={() => router.push("/tasks?novo=1")} />
-
+  );
+  const habitsBlock = (
       <Section title="Hábitos do dia" link="Ver todos" onLink={() => router.replace("/habits")}>
         {data.habits.length === 0 ? (
           <EmptyState text="Você ainda não tem hábitos." />
@@ -174,6 +169,9 @@ export default function TodayScreen() {
         )}
       </Section>
 
+  );
+  const goalsBlock = (
+    <>
       {goals.length > 0 ? (
         <Section title="Metas" link="Ver todas" onLink={() => router.replace("/goals")}>
           {goals.map(goal => (
@@ -181,6 +179,45 @@ export default function TodayScreen() {
           ))}
         </Section>
       ) : null}
+    </>
+  );
+
+  return (
+    <Screen>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: layout.wide ? 18 : 12, paddingBottom: layout.wide ? 4 : 0 }}>
+        <Corv pose={headerPose(hour, overall, pending)} size={layout.wide ? 72 : 56} pop={overall >= 100} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="label" muted style={layout.wide ? { fontSize: 15 } : undefined}>
+            {greeting()},
+          </Txt>
+          <Txt variant="h1" style={{ fontSize: layout.wide ? 34 : 21, letterSpacing: layout.wide ? -1 : undefined }} numberOfLines={1}>
+            {data.user.name?.split(" ")[0] || "você"}
+          </Txt>
+        </View>
+        <GlassIconButton icon="calendar-outline" label="Abrir calendário" onPress={() => router.push("/calendar")} />
+      </View>
+
+      {layout.wide ? (
+        <Columns ratio={[3, 2]} gap={32}>
+          <View style={{ gap: 24 }}>
+            {tasksBlock}
+            {habitsBlock}
+          </View>
+          <View style={{ gap: 16 }}>
+            {summary}
+            {quoteBlock}
+            {goalsBlock}
+          </View>
+        </Columns>
+      ) : (
+        <>
+          {summary}
+          {tasksBlock}
+          {quoteBlock}
+          {habitsBlock}
+          {goalsBlock}
+        </>
+      )}
     </Screen>
   );
 }

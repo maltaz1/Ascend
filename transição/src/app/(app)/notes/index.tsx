@@ -246,7 +246,7 @@ function NoteItem({ note, folder, onPress }: { note: NoteDatabaseRow; folder: st
         <Txt variant="caption" muted style={{ fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1, textTransform: "uppercase" }}>
           {relativeDate(note.updated_at)}
         </Txt>
-        <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, borderWidth: 1, borderColor: theme.border }}>
+        <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: theme.border }}>
           <Txt variant="caption" muted style={{ fontFamily: fonts.bodyBold, fontSize: 10, textTransform: "uppercase" }}>
             {folder}
           </Txt>

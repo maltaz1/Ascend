@@ -1,3 +1,4 @@
+import { Grid } from "@/components/responsive";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -122,7 +123,7 @@ export default function DashboardScreen() {
   const expense = monthTx.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
 
   return (
-    <Screen>
+    <Screen split={3}>
       <Card style={{ gap: 10, paddingVertical: 22 }}>
         <Marginalia index="01">Painel de nível</Marginalia>
         <Txt variant="hero" style={{ fontSize: 32 }}>
@@ -140,14 +141,12 @@ export default function DashboardScreen() {
         <ProgressBar percent={(user.xp / (user.level * 100)) * 100} />
       </Card>
 
-      <View style={{ flexDirection: "row", gap: 12 }}>
+      <Grid min={165} gap={12}>
         <Metric index="02" label="XP" value={String(totalXP)} caption="Experiência total" sub={`Nível ${user.level}`} subColor={theme.primary} />
         <Metric index="03" label="Tarefas" value={String(completedToday)} caption="Concluídas hoje" sub={`${todayTotal} no caderno de hoje`} subColor={theme.success} />
-      </View>
-      <View style={{ flexDirection: "row", gap: 12 }}>
         <Metric index="04" label="Hábitos" value={String(habitsToday)} caption="Marcados hoje" sub="hábitos concluídos" subColor="#c4b5fd" />
         <Metric index="05" label="Dívidas" value={String(overdue)} caption="Tarefas atrasadas" sub="pendentes de anotação" subColor={theme.primary} />
-      </View>
+      </Grid>
 
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14 }}>
         <Ionicons name="flame-outline" size={16} color={theme.accent} />
@@ -193,7 +192,7 @@ export default function DashboardScreen() {
             (() => {
               const c = countOn(heatSel);
               return (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.raised, borderRadius: 6, padding: 10 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: theme.raised, borderRadius: 14, padding: 10 }}>
                   <Txt variant="bodyStrong" style={{ flex: 1 }}>
                     {new Date(`${heatSel}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
                   </Txt>

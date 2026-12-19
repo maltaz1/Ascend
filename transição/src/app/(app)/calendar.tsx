@@ -17,6 +17,7 @@ import { useStore } from "@/hooks/useStore";
 import { Button, Card, EmptyState, IconButton, Input, Marginalia, Screen, Sheet, Txt } from "@/components/ui";
 import { longDate, TaskRow } from "@/components/rows";
 import { fonts, resolveColor, useTheme } from "@/theme";
+import { Columns, useLayout } from "@/components/responsive";
 import { Glyph, stripEmoji } from "@/components/Glyph";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
@@ -25,6 +26,7 @@ const WEEK = ["D", "S", "T", "Q", "Q", "S", "S"];
 // Porta de pages/CalendarView.tsx (tarefas, compromissos e anotações por dia).
 export default function CalendarScreen() {
   const theme = useTheme();
+  const layout = useLayout();
   const data = useStore();
   const today = getTodayString();
   const [cursor, setCursor] = useState(() => new Date());
@@ -130,6 +132,7 @@ export default function CalendarScreen() {
 
   return (
     <Screen title="Calendário" subtitle="Visão geral de tarefas e metas" right={<IconButton icon="calendar-outline" label="Hoje" onPress={goToToday} />}>
+      <Columns ratio={[3, 2]} gap={28}>
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <CalArrow icon="chevron-back" label="Mês anterior" onPress={() => setCursor(new Date(year, month - 1, 1))} />
@@ -165,8 +168,8 @@ export default function CalendarScreen() {
                     setSelected(key);
                   }}
                   style={{
-                    aspectRatio: 0.92,
-                    borderRadius: 5,
+                    aspectRatio: layout.wide ? 1.25 : 0.92,
+                    borderRadius: 10,
                     alignItems: "center",
                     paddingTop: 8,
                     gap: 6,
@@ -210,6 +213,7 @@ export default function CalendarScreen() {
         </View>
       </Card>
 
+      <View style={{ gap: 16 }}>
       <Card style={{ gap: 4 }}>
         <Txt variant="h2">{longDate(new Date(`${selected}T12:00:00`))}</Txt>
         <Txt variant="caption" muted>
@@ -247,7 +251,7 @@ export default function CalendarScreen() {
           dayGoals.map(goal => {
             const color = resolveColor(goal.color, theme);
             return (
-              <View key={goal.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 8, borderWidth: 1, borderColor: `${color}40`, backgroundColor: `${color}14` }}>
+              <View key={goal.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: `${color}40`, backgroundColor: `${color}14` }}>
                 <Glyph emoji={goal.emoji} size={16} />
                 <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
                   {goal.title}
@@ -258,6 +262,8 @@ export default function CalendarScreen() {
           })
         )}
       </Card>
+      </View>
+      </Columns>
 
       <Card>
         <Marginalia>Compromissos</Marginalia>
@@ -267,7 +273,7 @@ export default function CalendarScreen() {
           dayApts.map(apt => {
             const color = resolveColor(apt.color, theme);
             return (
-              <View key={apt.id} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 8, padding: 10, borderWidth: 1, borderColor: `${color}33`, backgroundColor: `${color}14` }}>
+              <View key={apt.id} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: `${color}33`, backgroundColor: `${color}14` }}>
                 <View style={{ flex: 1 }}>
                   <Txt variant="caption" color={color} style={{ fontFamily: fonts.bodyBold }}>
                     {apt.startTime} - {apt.endTime}
@@ -326,7 +332,7 @@ function CalArrow({ icon, label, onPress }: { icon: "chevron-back" | "chevron-fo
       onPress={onPress}
       hitSlop={8}
       accessibilityLabel={label}
-      style={{ width: 36, height: 36, borderRadius: 6, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }}
+      style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }}
     >
       <Ionicons name={icon} size={16} color={theme.ink} />
     </Pressable>
@@ -418,7 +424,7 @@ function AppointmentSheet({
             style={{
               paddingHorizontal: 10,
               paddingVertical: 6,
-              borderRadius: 8,
+              borderRadius: 10,
               borderWidth: 1,
               borderColor: category === c ? theme.primary : theme.border,
               backgroundColor: category === c ? theme.primarySoft : "transparent",

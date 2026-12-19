@@ -1,3 +1,4 @@
+import { Columns } from "@/components/responsive";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -80,6 +81,8 @@ function Diet() {
 
   return (
     <Screen>
+      <Columns ratio={[1, 1]} gap={28}>
+      <View style={{ gap: 16 }}>
       <Card style={{ gap: 8, paddingVertical: 22 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, gap: 8 }}>
@@ -92,7 +95,7 @@ function Diet() {
           <Pressable
             onPress={() => setShowSettings(true)}
             accessibilityLabel="Ajustar metas de dieta"
-            style={{ width: 40, height: 40, borderRadius: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.primaryBorder, backgroundColor: theme.primarySoft }}
+            style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.primaryBorder, backgroundColor: theme.primarySoft }}
           >
             <Ionicons name="settings-outline" size={18} color={theme.primary} />
           </Pressable>
@@ -143,12 +146,14 @@ function Diet() {
         <Pressable
           onPress={() => setShowWater(true)}
           accessibilityLabel="Registrar hidratação"
-          style={{ width: 44, height: 44, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: WATER_COLOR }}
+          style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: WATER_COLOR }}
         >
           <Ionicons name="add" size={24} color="#fff" />
         </Pressable>
       </Card>
 
+      </View>
+      <View style={{ gap: 16 }}>
       <Marginalia index="12">Refeições</Marginalia>
       {(Object.keys(MEAL_TYPES) as MealType[]).map(type => {
         const config = MEAL_TYPES[type];
@@ -157,7 +162,7 @@ function Diet() {
         return (
           <View key={type} style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ width: 26, height: 26, borderRadius: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}66` }}>
+              <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}66` }}>
                 <Glyph emoji={config.emoji} size={14} />
               </View>
               <Txt variant="h3" color={color} style={{ flex: 1 }}>
@@ -166,7 +171,7 @@ function Diet() {
               <Pressable
                 onPress={() => setAddFor(type)}
                 accessibilityLabel={`Adicionar ${config.label}`}
-                style={{ width: 36, height: 36, borderRadius: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}55`, backgroundColor: `${color}22` }}
+                style={{ width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}55`, backgroundColor: `${color}22` }}
               >
                 <Ionicons name="add" size={20} color={color} />
               </Pressable>
@@ -183,6 +188,8 @@ function Diet() {
           </View>
         );
       })}
+      </View>
+      </Columns>
 
       <AddFoodSheet type={addFor} onClose={() => setAddFor(null)} />
       <DietSettingsSheet key={showSettings ? "open" : "closed"} visible={showSettings} settings={settings} onClose={() => setShowSettings(false)} />
@@ -208,7 +215,7 @@ function MealCard({ meal, color, label, onDelete }: { meal: Meal; color: string;
         <Pressable
           onPress={onDelete}
           accessibilityLabel="Remover refeição"
-          style={{ width: 34, height: 34, borderRadius: 8, alignItems: "center", justifyContent: "center", backgroundColor: `${theme.danger}1a` }}
+          style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: `${theme.danger}1a` }}
         >
           <Ionicons name="trash-outline" size={16} color={theme.danger} />
         </Pressable>

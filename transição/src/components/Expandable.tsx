@@ -43,7 +43,7 @@ export function Expandable({
 export function SubPanel({ label, children }: { label: string; children: ReactNode }) {
   const theme = useTheme();
   return (
-    <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 6, padding: 14, gap: 12 }}>
+    <View style={{ borderWidth: 1, borderColor: theme.border, borderRadius: 16, padding: 14, gap: 12 }}>
       <Txt variant="marginalia" color={theme.primary}>
         {label}
       </Txt>

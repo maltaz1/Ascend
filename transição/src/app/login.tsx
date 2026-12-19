@@ -7,6 +7,7 @@ import { Glass } from "@/components/Glass";
 import { Landscape } from "@/components/Landscape";
 import { Logo } from "@/components/Brand";
 import { useTheme } from "@/theme";
+import { useLayout } from "@/components/responsive";
 
 // Site web: usado nos links de termos e nos e-mails de confirmação/recuperação.
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
@@ -16,6 +17,7 @@ type Mode = "login" | "signup";
 // Mesmas regras de client/src/pages/Login.tsx.
 export default function LoginScreen() {
   const theme = useTheme();
+  const layout = useLayout();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -88,7 +90,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen banner={{ height: 640, node: <Landscape art="retrato" dim={0.12} fadeTo={theme.bg} /> }}>
+    <Screen banner={{ height: layout.wide ? Math.max(layout.height, 720) : 640, node: <Landscape art={layout.wide ? "wide" : "retrato"} position="top" dim={0.06} fadeTo={theme.bg} /> }}>
       <View style={{ alignItems: "center", marginTop: 40, marginBottom: 12, gap: 14 }}>
         <Logo size={88} wordmark={false} />
         <Logo size={34} wordmark />
@@ -97,7 +99,7 @@ export default function LoginScreen() {
         </Txt>
       </View>
 
-      <Glass style={{ gap: 14, padding: 18, borderRadius: 28, marginTop: 90 }}>
+      <Glass style={{ gap: 14, padding: 18, borderRadius: 28, marginTop: 90, width: "100%", maxWidth: 440, alignSelf: "center", backgroundColor: "rgba(15,13,24,0.6)" }}>
         <Segmented
           options={[
             { value: "login", label: "Entrar" },

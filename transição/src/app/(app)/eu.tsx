@@ -1,3 +1,4 @@
+import { Columns } from "@/components/responsive";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -8,6 +9,7 @@ import { Card, EmptyState, GlassIconButton, HeroCard, ProgressBar, ProgressRing,
 import { BranchTree, Hub, NodeSheet, Radar, TreeLegend } from "@/components/EuViews";
 import { EuTour, tourSeen } from "@/components/EuTour";
 import { Corv } from "@/components/Corv";
+import { EuExtras } from "@/components/EuExtras";
 import { Landscape } from "@/components/Landscape";
 import { fonts, useTheme, withAlpha } from "@/theme";
 
@@ -130,7 +132,7 @@ export default function EuScreen() {
       />
 
       {view === "attrs" ? (
-        <>
+        <Columns ratio={[1, 1]} gap={28}>
           <Card padded={false} style={{ paddingTop: 8, paddingBottom: 14 }}>
             <Radar stats={stats} onPick={setBranch} />
             <Txt variant="caption" muted style={{ textAlign: "center", paddingHorizontal: 16 }}>
@@ -144,6 +146,7 @@ export default function EuScreen() {
             </Txt>
           </Card>
 
+          <View style={{ gap: 14 }}>
           <Txt variant="h2">Seus atributos</Txt>
           <View style={{ gap: 10 }}>
             {[...stats]
@@ -166,9 +169,10 @@ export default function EuScreen() {
                 </Card>
               ))}
           </View>
-        </>
+          </View>
+        </Columns>
       ) : (
-        <>
+        <Columns ratio={[1, 1]} gap={28}>
           <Card padded={false} style={{ paddingVertical: 8 }}>
             <Hub comp={comp} onPick={setBranch} />
             <Txt variant="caption" muted style={{ textAlign: "center", paddingBottom: 12 }}>
@@ -176,6 +180,7 @@ export default function EuScreen() {
             </Txt>
           </Card>
 
+          <View style={{ gap: 14 }}>
           <Txt variant="h2">Em andamento</Txt>
           {active.length === 0 ? (
             <Card>
@@ -220,8 +225,11 @@ export default function EuScreen() {
               + Criar tarefa com atributo
             </Txt>
           </Pressable>
-        </>
+          </View>
+        </Columns>
       )}
+
+      <EuExtras stats={stats} />
     </Screen>
   );
 }

@@ -418,7 +418,7 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
               style={{
                 flex: 1,
                 aspectRatio: 0.85,
-                borderRadius: 3,
+                borderRadius: 10,
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 6,

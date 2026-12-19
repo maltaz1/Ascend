@@ -537,7 +537,8 @@ export function EuTour({ visible, onClose }: { visible: boolean; onClose: () => 
 
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={close}>
-      <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 8 }}>
+      <View style={{ flex: 1, backgroundColor: theme.bg, alignItems: "center" }}>
+      <View style={{ flex: 1, width: "100%", maxWidth: 680, paddingTop: insets.top + 8 }}>
 
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 8 }}>
           <Txt variant="caption" muted style={{ fontFamily: fonts.bodySemi }}>
@@ -602,6 +603,7 @@ export function EuTour({ visible, onClose }: { visible: boolean; onClose: () => 
             )}
           </View>
         </View>
+      </View>
       </View>
     </Modal>
   );

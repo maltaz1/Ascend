@@ -7,6 +7,8 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 const ART = {
   retrato: require("../../assets/landscape/retrato.jpg"),
   panorama: require("../../assets/landscape/panorama.jpg"),
+  // Tela larga (computador e tablet deitado): a mesma cordilheira, em 16:9.
+  wide: require("../../assets/landscape/wide.jpg"),
 };
 
 let counter = 0;

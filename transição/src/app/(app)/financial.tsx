@@ -1,3 +1,4 @@
+import { useLayout } from "@/components/responsive";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { Alert } from "@/lib/alert";
@@ -51,6 +52,7 @@ const dateOf = (t: Tx) => new Date(`${t.date.slice(0, 10)}T12:00:00`);
 
 // Porta de pages/Financial.tsx ("O caderno de entrada e saída").
 function Financial() {
+  const layout = useLayout();
   const theme = useTheme();
   const data = useStore();
   const [selected, setSelected] = useState(getTodayString());
@@ -108,7 +110,8 @@ function Financial() {
     ]);
 
   return (
-    <Screen>
+    <Screen split={layout.desktop ? 1 : 2}>
+      {layout.desktop ? null : (
       <Card style={{ gap: 8, paddingVertical: 22 }}>
         <Marginalia index="07">Movimento</Marginalia>
         <Txt variant="hero" style={{ fontSize: 32 }}>
@@ -116,8 +119,9 @@ function Financial() {
         </Txt>
         <Txt muted>O caderno de entrada e saída.</Txt>
       </Card>
+      )}
 
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: theme.border, borderRadius: 6, backgroundColor: theme.surface }}>
+      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: theme.border, borderRadius: 16, backgroundColor: theme.surface }}>
         {[
           { label: "Entradas", value: income, color: theme.success },
           { label: "Gastos", value: expense, color: theme.danger },
@@ -214,7 +218,7 @@ function Financial() {
         {(
           recent.map(t => (
             <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 6, alignItems: "center", justifyContent: "center", backgroundColor: theme.raised }}>
+              <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: theme.raised }}>
                 <Glyph emoji={ICONS[t.category ?? ""] ?? (t.type === "income" ? "💰" : "🧾")} size={16} />
               </View>
               <View style={{ flex: 1 }}>
@@ -260,7 +264,7 @@ function Comparison({ label, current, previous }: { label: string; current: numb
           alignSelf: "flex-start",
           paddingHorizontal: 10,
           paddingVertical: 6,
-          borderRadius: 4,
+          borderRadius: 8,
           borderWidth: 1,
           borderColor: `${color}66`,
           backgroundColor: theme.mode === "dark" ? (up ? "#f3e8ff" : "#ede9fe") : `${color}14`,
@@ -333,7 +337,7 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
             style={{
               paddingHorizontal: 10,
               paddingVertical: 7,
-              borderRadius: 3,
+              borderRadius: 10,
               borderWidth: 1,
               borderColor: category === c.name ? theme.primaryBorder : theme.border,
               backgroundColor: category === c.name ? theme.primarySoft : "transparent",

@@ -1,3 +1,4 @@
+import { useLayout } from "@/components/responsive";
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, Switch, View } from "react-native";
 import { Alert } from "@/lib/alert";
@@ -47,6 +48,7 @@ const SUPPORT_EMAIL = "ascendprod1@gmail.com";
 
 // Porta de pages/Settings.tsx.
 export default function SettingsScreen() {
+  const layout = useLayout();
   const theme = useTheme();
   const toggleTheme = useThemeToggle();
   const mode = theme.mode;
@@ -298,9 +300,13 @@ export default function SettingsScreen() {
   );
 
   return (
-    <Screen title="Configurações">
-      <Marginalia index="14">Ajustes</Marginalia>
-      <Txt muted>Ajuste o caderno ao seu jeito.</Txt>
+    <Screen title="Configurações" narrow>
+      {layout.desktop ? null : (
+        <>
+          <Marginalia index="14">Ajustes</Marginalia>
+          <Txt muted>Ajuste o caderno ao seu jeito.</Txt>
+        </>
+      )}
 
       <Card tone={isPro ? "violet" : undefined}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>

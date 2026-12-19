@@ -1,3 +1,4 @@
+import { Grid } from "@/components/responsive";
 import { Image, Pressable, Switch, View } from "react-native";
 import { router, type Href } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -47,7 +48,7 @@ export default function MoreScreen() {
         <Ionicons name="chevron-forward" size={20} color={theme.inkMuted} />
       </Card>
 
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
+      <Grid min={150} gap={12}>
         {ITEMS.map(item => {
           const locked = !isPro && isProSection(item.section);
           return (
@@ -57,8 +58,7 @@ export default function MoreScreen() {
               accessibilityRole="button"
               accessibilityLabel={locked ? `${item.title}, recurso Pro` : item.title}
               style={({ pressed }) => ({
-                width: "48%",
-                flexGrow: 1,
+                width: "100%",
                 minHeight: 124,
                 justifyContent: "space-between",
                 gap: 22,
@@ -87,7 +87,7 @@ export default function MoreScreen() {
             </Pressable>
           );
         })}
-      </View>
+      </Grid>
 
       <Card padded={false}>
         <Pressable onPress={toggleTheme} style={{ flexDirection: "row", alignItems: "center", gap: 14, padding: 16 }} accessibilityRole="switch" accessibilityState={{ checked: theme.mode === "dark" }}>

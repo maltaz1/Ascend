@@ -18,6 +18,7 @@ import { AttributePicker } from "@/components/AttributePicker";
 import { TimeField } from "@/components/TimeField";
 import { askReminderPermission, remindersSupported } from "@/lib/reminders";
 import { fonts, useTheme } from "@/theme";
+import { Columns } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
 
 const PRIORITIES: { value: Task["priority"]; label: string }[] = [
@@ -119,6 +120,7 @@ export default function TasksScreen() {
 
   return (
     <Screen>
+      <Columns ratio={[4, 6]} gap={28}>
       <Card>
         <MonthCalendar
           value={selectedDate}
@@ -138,6 +140,7 @@ export default function TasksScreen() {
         </View>
       </Card>
 
+      <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Txt variant="h2" style={{ flex: 1 }} numberOfLines={1}>
           {title}
@@ -190,6 +193,8 @@ export default function TasksScreen() {
           ))}
         </View>
       )}
+      </View>
+      </Columns>
 
       {!isPro && (
         <Txt variant="caption" muted style={{ textAlign: "center" }}>

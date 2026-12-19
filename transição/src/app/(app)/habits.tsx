@@ -25,6 +25,7 @@ import { toggleHabitWithGoals } from "@/components/rows";
 import { AttributePicker } from "@/components/AttributePicker";
 import { ACTION_LABEL, formatTag, parseTag, type ActionId, type AttrId } from "@/lib/attributes";
 import { fonts, resolveColor, useTheme } from "@/theme";
+import { Grid } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
 import { useCheckPop } from "@/lib/motion";
 import { exportJson } from "@/lib/exportData";
@@ -112,6 +113,7 @@ export default function HabitsScreen() {
 
   return (
     <Screen title="Hábitos" subtitle="Consistência é tudo" fab={<Fab label="Novo hábito" onPress={openNew} />}>
+      <View style={{ width: "100%", maxWidth: 360 }}>
       <Segmented
         options={[
           { value: "cards", label: "Cards", icon: "grid-outline" },
@@ -120,6 +122,7 @@ export default function HabitsScreen() {
         value={viewMode}
         onChange={setViewMode}
       />
+      </View>
 
       <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
         <View style={{ flex: 1 }}>
@@ -173,11 +176,11 @@ export default function HabitsScreen() {
           {!search && <Button label="+ Criar primeiro hábito" onPress={openNew} />}
         </Card>
       ) : viewMode === "cards" ? (
-        <View style={{ gap: 12 }}>
+        <Grid min={460} gap={16}>
           {habits.map(habit => (
             <HabitCardView key={habit.id} habit={habit} year={year} month={month} daysInMonth={daysInMonth} onDelete={() => confirmDelete(habit)} onEdit={() => setEditing(habit)} />
           ))}
-        </View>
+        </Grid>
       ) : (
       <Card padded={false} style={{ overflow: "hidden" }}>
         {(
@@ -262,13 +265,16 @@ export default function HabitsScreen() {
       </Card>
       )}
 
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Metric label="Hoje" value={String(doneToday)} valueColor={theme.accent} center />
-        <Metric label="Taxa" value={`${rate}%`} valueColor={theme.success} center />
-      </View>
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Metric label="Hábitos" value={String(habits.length)} valueColor={theme.primary} center />
-        <View style={{ flex: 1 }} />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        <View style={{ flexBasis: 150, flexGrow: 1 }}>
+          <Metric label="Hoje" value={String(doneToday)} valueColor={theme.accent} center />
+        </View>
+        <View style={{ flexBasis: 150, flexGrow: 1 }}>
+          <Metric label="Taxa" value={`${rate}%`} valueColor={theme.success} center />
+        </View>
+        <View style={{ flexBasis: 150, flexGrow: 1 }}>
+          <Metric label="Hábitos" value={String(habits.length)} valueColor={theme.primary} center />
+        </View>
       </View>
       {!isPro && (
         <Txt variant="caption" muted style={{ textAlign: "center" }}>
@@ -288,7 +294,7 @@ function MonthArrow({ icon, label, onPress }: { icon: "chevron-back" | "chevron-
       onPress={onPress}
       hitSlop={8}
       accessibilityLabel={label}
-      style={{ width: 40, height: 40, borderRadius: 8, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" }}
+      style={{ width: 40, height: 40, borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface, alignItems: "center", justifyContent: "center" }}
     >
       <Ionicons name={icon} size={18} color={theme.ink} />
     </Pressable>
@@ -353,7 +359,7 @@ function HabitSheet({ visible, onClose, isPro, habitCount, habit }: { visible: b
             style={{
               width: 42,
               height: 42,
-              borderRadius: 4,
+              borderRadius: 12,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: emoji === item ? theme.primarySoft : "transparent",

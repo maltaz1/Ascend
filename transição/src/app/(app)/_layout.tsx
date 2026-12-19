@@ -6,11 +6,14 @@ import { TabBar } from "@/components/TabBar";
 import { TaskAlerts } from "@/components/TaskAlerts";
 import { CorvIntro, CorvLevelUp } from "@/components/CorvMoments";
 import { useTheme } from "@/theme";
+import { useLayout } from "@/components/responsive";
+import { View } from "react-native";
 
 // Todas as áreas ficam numa pilha só e o menu lateral (☰) troca entre elas,
 // como a gaveta do site no celular.
 export default function AppLayout() {
   const theme = useTheme();
+  const layout = useLayout();
 
   // Lembretes: prepara o canal silencioso, reagenda o que está salvo e abre a tela
   // certa quando a pessoa toca na notificação.
@@ -22,6 +25,7 @@ export default function AppLayout() {
 
   return (
     <DrawerProvider>
+      <View style={{ flex: 1, paddingLeft: layout.sidebar }}>
       <Stack screenOptions={{ headerShown: false, animation: "fade", contentStyle: { backgroundColor: theme.bg } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="habits" />
@@ -40,6 +44,7 @@ export default function AppLayout() {
         <Stack.Screen name="eu" />
         <Stack.Screen name="more" />
       </Stack>
+      </View>
       <TaskAlerts />
       <TabBar />
       <CorvLevelUp />

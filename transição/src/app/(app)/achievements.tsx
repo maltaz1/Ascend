@@ -1,3 +1,4 @@
+import { Grid } from "@/components/responsive";
 import { View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useStore } from "@/hooks/useStore";
@@ -37,7 +38,8 @@ export default function AchievementsScreen() {
           <Txt muted>Conclua tarefas, hábitos e metas para ganhar suas primeiras conquistas.</Txt>
         </Card>
       ) : (
-        unlocked.map(a => (
+        <Grid min={340} gap={12}>
+        {unlocked.map(a => (
           <Card key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.accentSoft }}>
               <Glyph emoji={a.emoji} size={22} />
@@ -52,10 +54,12 @@ export default function AchievementsScreen() {
               {a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString("pt-BR") : ""}
             </Txt>
           </Card>
-        ))
+        ))}
+        </Grid>
       )}
 
       <SectionTitle>A desbloquear</SectionTitle>
+      <Grid min={340} gap={12}>
       {locked.map(a => (
         <Card key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, opacity: 0.6 }}>
           <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.primarySoft }}>
@@ -69,6 +73,7 @@ export default function AchievementsScreen() {
           </View>
         </Card>
       ))}
+      </Grid>
     </Screen>
   );
 }

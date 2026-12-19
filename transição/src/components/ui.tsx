@@ -19,6 +19,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLayout } from "./responsive";
 import { router, usePathname, type Href } from "expo-router";
 import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -168,6 +169,15 @@ const GROUPS: { title: string; subtitle: string; tabs: { href: string; label: st
 ];
 
 // Páginas abertas a partir da aba "Mais".
+// Subtítulo de cada página no computador, onde o menu lateral separa o que o celular agrupa.
+const PAGE_SUBTITLE: Record<string, string> = {
+  "/tasks": "Planeje o dia e acompanhe o que falta",
+  "/habits": "Consistência é tudo",
+  "/goals": "O que você quer conquistar",
+  "/academy": "Seus treinos e sua evolução",
+  "/diet": "Refeições, macros e hidratação",
+};
+
 const MORE_PAGES: Record<string, string> = {
   "/financial": "Financeiro",
   "/notes": "Notas",
@@ -227,6 +237,8 @@ export function Screen({
   right,
   fab,
   banner,
+  split,
+  narrow,
 }: {
   children: ReactNode;
   scroll?: boolean;
@@ -237,14 +249,35 @@ export function Screen({
   fab?: ReactNode;
   /** Faixa decorativa (paisagem) atrás do começo da tela; vai até o topo, por baixo da barra de status. */
   banner?: { height: number; node: ReactNode };
+  /** Em tela larga, depois dos N primeiros blocos (largura toda) o resto se divide em duas colunas. */
+  split?: number;
+  /** Tela de formulário/lista: coluna única mais estreita em tela larga. */
+  narrow?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   const pathname = usePathname();
   const group = GROUPS.find(g => g.tabs.some(tab => tab.href === pathname));
   const morePage = MORE_PAGES[pathname];
 
   let header: ReactNode;
-  if (group && !right) {
+  if (layout.desktop && (group || morePage) && !back) {
+    // Computador: o menu lateral já leva a cada área, então o topo é só o título da página.
+    const tab = group?.tabs.find(t => t.href === pathname);
+    header = (
+      <View style={[styles.header, { alignItems: "flex-end", paddingBottom: 8 }]}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="hero" style={{ fontSize: 34, letterSpacing: -1 }} numberOfLines={1}>
+            {title ?? tab?.label ?? morePage}
+          </Txt>
+          <Txt variant="label" muted style={{ marginTop: 2 }} numberOfLines={1}>
+            {subtitle ?? PAGE_SUBTITLE[pathname] ?? group?.subtitle}
+          </Txt>
+        </View>
+        {right}
+      </View>
+    );
+  } else if (group && !right) {
     header = (
       <View style={{ gap: 16 }}>
         <View>
@@ -253,11 +286,13 @@ export function Screen({
             {group.subtitle}
           </Txt>
         </View>
-        <PillTabs
-          options={group.tabs.map(tab => ({ value: tab.href, label: tab.label }))}
-          value={pathname}
-          onChange={href => router.replace(href as Href)}
-        />
+        <View style={{ width: "100%", maxWidth: 520 }}>
+          <PillTabs
+            options={group.tabs.map(tab => ({ value: tab.href, label: tab.label }))}
+            value={pathname}
+            onChange={href => router.replace(href as Href)}
+          />
+        </View>
       </View>
     );
   } else if (back || morePage) {
@@ -303,7 +338,7 @@ export function Screen({
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         {scroll ? (
           <ScrollView
-            contentContainerStyle={[styles.screenContent, banner ? { paddingTop: styles.screenContent.paddingTop + insets.top } : null]}
+            contentContainerStyle={[styles.screenContent, { alignItems: "center" }, banner ? { paddingTop: styles.screenContent.paddingTop + insets.top } : null]}
             keyboardShouldPersistTaps="handled"
           >
             {banner ? (
@@ -311,14 +346,35 @@ export function Screen({
                 {banner.node}
               </View>
             ) : null}
-            {[header, ...flattenChildren(children)].filter(Boolean).map((child, i) => (
-              <EnterItem key={isValidElement(child) && child.key != null ? String(child.key) : `item-${i}`} index={i}>
-                {child}
-              </EnterItem>
-            ))}
+            <View style={{ width: "100%", maxWidth: narrow ? 780 : layout.maxWidth, alignSelf: narrow ? "flex-start" : undefined, paddingHorizontal: layout.wide ? layout.pad - 14 : 0, gap: layout.gap }}>
+              {(() => {
+                const items = [header, ...flattenChildren(children)].filter(Boolean);
+                const full = split !== undefined && layout.wide ? 1 + split : items.length;
+                const enter = (child: ReactNode, i: number) => (
+                  <EnterItem key={isValidElement(child) && child.key != null ? String(child.key) : `item-${i}`} index={i}>
+                    {child}
+                  </EnterItem>
+                );
+                const head = items.slice(0, full).map(enter);
+                const rest = items.slice(full);
+                if (rest.length === 0) return head;
+                const cols: ReactNode[][] = [[], []];
+                rest.forEach((child, i) => cols[i % 2].push(enter(child, full + i)));
+                return [
+                  ...head,
+                  <View key="split" style={{ flexDirection: "row", alignItems: "flex-start", gap: layout.gap }}>
+                    {cols.map((col, c) => (
+                      <View key={c} style={{ flex: 1, minWidth: 0, gap: layout.gap }}>
+                        {col}
+                      </View>
+                    ))}
+                  </View>,
+                ];
+              })()}
+            </View>
           </ScrollView>
         ) : (
-          <View style={[styles.screenContent, { flex: 1 }]}>
+          <View style={[styles.screenContent, { flex: 1, width: "100%", maxWidth: layout.maxWidth, alignSelf: "center" }]}>
             {header}
             {children}
           </View>
@@ -333,14 +389,15 @@ export function Screen({
 export function Fab({ onPress, label, icon = "add" }: { onPress: () => void; label: string; icon?: IconName }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   return (
     <Glass
       tint={theme.primary}
       interactive
       style={{
         position: "absolute",
-        right: 20,
-        bottom: Math.max(insets.bottom, 12) + TAB_BAR_HEIGHT + 16,
+        right: layout.desktop ? 36 : 20,
+        bottom: layout.desktop ? 32 : Math.max(insets.bottom, 12) + TAB_BAR_HEIGHT + 16,
         width: 56,
         height: 56,
         borderRadius: 28,
@@ -673,7 +730,7 @@ export function Input({
               gap: 8,
               borderWidth: 1,
               borderColor: lineColor,
-              borderRadius: 6,
+              borderRadius: 14,
               backgroundColor: theme.surface,
               paddingHorizontal: 12,
             }
@@ -903,7 +960,7 @@ export function IconBox({ icon, color, size = 32 }: { icon: IconName; color?: st
       style={{
         width: size,
         height: size,
-        borderRadius: 6,
+        borderRadius: 12,
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 1,
@@ -979,6 +1036,7 @@ export function Divider() {
 export function Sheet({ visible, onClose, title, children }: { visible: boolean; onClose: () => void; title: string; children: ReactNode }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
@@ -993,6 +1051,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             borderColor: theme.border,
             maxHeight: "90%",
             paddingBottom: insets.bottom + 16,
+            ...(wide ? { width: "100%", maxWidth: 640, alignSelf: "center", marginBottom: 28, borderBottomWidth: 1, borderRadius: 32 } : null),
           }}
         >
           <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: theme.inkMuted, opacity: 0.4, marginTop: 10 }} />

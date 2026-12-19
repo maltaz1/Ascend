@@ -7,6 +7,9 @@ import { fonts, useTheme, withAlpha } from "@/theme";
 import { Glass } from "./Glass";
 import { TAB_BAR_HEIGHT } from "./layout";
 import { Sheet, Txt } from "./ui";
+import { useLayout } from "./responsive";
+import { Sidebar } from "./Sidebar";
+
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -40,6 +43,7 @@ function isActive(paths: string[], pathname: string) {
 export function TabBar() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
   const pathname = usePathname();
   const [quickOpen, setQuickOpen] = useState(false);
   const ink = theme.mode === "dark" ? "#ffffff" : theme.ink;
@@ -69,10 +73,44 @@ export function TabBar() {
     router.push(href as Href);
   };
 
+  const quickSheet = (
+    <Sheet visible={quickOpen} onClose={() => setQuickOpen(false)} title="Adicionar">
+      <Txt muted>O que você quer registrar?</Txt>
+      <View style={styles.grid}>
+        {QUICK_ADD.map(item => (
+          <Pressable
+            key={item.label}
+            onPress={() => go(item.href)}
+            accessibilityRole="button"
+            style={({ pressed }) => [
+              styles.quick,
+              { backgroundColor: theme.raised, borderColor: theme.border, transform: [{ scale: pressed ? 0.95 : 1 }] },
+            ]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: withAlpha(item.color, 0.18) }]}>
+              <Ionicons name={item.icon} size={22} color={item.color} />
+            </View>
+            <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: theme.ink }}>{item.label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Sheet>
+  );
+
+  // Computador: menu lateral fixo à esquerda no lugar da barra de baixo.
+  if (layout.desktop) {
+    return (
+      <>
+        <Sidebar pathname={pathname} onAdd={() => setQuickOpen(true)} />
+        {quickSheet}
+      </>
+    );
+  }
+
   return (
     <>
-      <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }]}>
-        <Glass interactive refract style={styles.bar}>
+      <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }, layout.wide ? { alignItems: "center" } : null]}>
+        <Glass interactive refract style={[styles.bar, layout.wide ? { width: "100%", maxWidth: 560 } : null]}>
           {left.map(tabButton)}
           <View style={styles.tab}>
             <Glass tint={theme.primary} interactive style={styles.add}>
@@ -90,27 +128,7 @@ export function TabBar() {
         </Glass>
       </View>
 
-      <Sheet visible={quickOpen} onClose={() => setQuickOpen(false)} title="Adicionar">
-        <Txt muted>O que você quer registrar?</Txt>
-        <View style={styles.grid}>
-          {QUICK_ADD.map(item => (
-            <Pressable
-              key={item.label}
-              onPress={() => go(item.href)}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.quick,
-                { backgroundColor: theme.raised, borderColor: theme.border, transform: [{ scale: pressed ? 0.95 : 1 }] },
-              ]}
-            >
-              <View style={[styles.quickIcon, { backgroundColor: withAlpha(item.color, 0.18) }]}>
-                <Ionicons name={item.icon} size={22} color={item.color} />
-              </View>
-              <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: theme.ink }}>{item.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
+      {quickSheet}
     </>
   );
 }

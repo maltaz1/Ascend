@@ -426,7 +426,7 @@ function DayPicker({ value, onToggle }: { value: number[]; onToggle: (idx: numbe
             style={{
               paddingHorizontal: 10,
               paddingVertical: 7,
-              borderRadius: 8,
+              borderRadius: 10,
               borderWidth: 1,
               borderColor: on ? theme.primary : theme.border,
               backgroundColor: on ? theme.primarySoft : "transparent",
@@ -514,7 +514,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                 <View style={{ flexDirection: "row", gap: 8 }}>
                   {lastSets.map((s, i) => (
-                    <View key={i} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, backgroundColor: theme.raised }}>
+                    <View key={i} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: theme.raised }}>
                       <Txt variant="caption" style={{ fontFamily: fonts.bodySemi }}>
                         {s.weight}kg × {s.reps}
                       </Txt>
@@ -527,7 +527,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
             {exercise.sets.map((set, setIdx) => (
               <View key={setIdx} style={{ gap: 10, padding: 12, borderRadius: 12, backgroundColor: theme.raised }}>
                 <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 8, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }}>
+                  <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }}>
                     <Txt style={{ fontFamily: fonts.bodyBold }} color="#fff">
                       {setIdx + 1}
                     </Txt>
