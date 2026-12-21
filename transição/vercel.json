@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "installCommand": "npm install",
+  "buildCommand": "EXPO_PUBLIC_SUPABASE_URL=https://rwdzcbbneczjefmjzkdr.supabase.co EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_CXgl287ZMS5LvqzI5VJxUQ_EraeMVu3 EXPO_PUBLIC_WEB_URL=https://ascend-lac-zeta.vercel.app npx expo export --platform web --output-dir dist",
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
