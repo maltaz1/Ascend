@@ -44,5 +44,22 @@
     "demo:web": "node scripts/demo-web.js",
     "lint": "expo lint"
   },
-  "private": true
+  "private": true,
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "node-forge": "^1.4.5",
+    "terser": "^5.51.4",
+    "metro": {
+      "ws": "^7.5.16"
+    },
+    "react-native": {
+      "ws": "^7.5.16"
+    },
+    "@react-native/dev-middleware": {
+      "ws": "^7.5.16"
+    },
+    "react-devtools-core": {
+      "ws": "^7.5.16"
+    }
+  }
 }
