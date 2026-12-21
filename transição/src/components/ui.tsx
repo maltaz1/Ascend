@@ -31,6 +31,25 @@ import { Corv } from "./Corv";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
+// Web: o navegador pinta um fundo claro (azul/branco) em campos preenchidos pelo
+// autopreenchimento. Mantém o campo transparente e o texto na cor do tema.
+if (Platform.OS === "web" && typeof document !== "undefined" && !document.getElementById("ascend-autofill")) {
+  const style = document.createElement("style");
+  style.id = "ascend-autofill";
+  style.textContent = `
+    input:-webkit-autofill,
+    input:-webkit-autofill:hover,
+    input:-webkit-autofill:focus,
+    textarea:-webkit-autofill {
+      -webkit-text-fill-color: currentColor !important;
+      caret-color: currentColor !important;
+      transition: background-color 600000s 0s, color 600000s 0s !important;
+    }
+    input:-webkit-autofill { box-shadow: 0 0 0 1000px transparent inset !important; }
+  `;
+  document.head.appendChild(style);
+}
+
 // ---------------------------------------------------------------------------
 // Tipografia (index.css: Space Grotesk nos títulos, DM Sans no texto)
 // ---------------------------------------------------------------------------
@@ -760,6 +779,7 @@ export function Input({
             fontFamily: fonts.body,
             // tira a moldura padrão do navegador (só existe na versão web)
             outlineWidth: 0,
+            ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
           },
           props.multiline && { minHeight: 80, textAlignVertical: "top" },
           props.style,
