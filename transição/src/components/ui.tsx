@@ -951,26 +951,20 @@ export function Badge({ label, color, solid }: { label: string; color?: string; 
   );
 }
 
-// Quadradinho com ícone e borda colorida (cabeçalho de seção no site).
-export function IconBox({ icon, color, size = 32 }: { icon: IconName; color?: string; size?: number }) {
+// Ícone solto, sem caixa em volta: a cor do ícone já identifica o assunto.
+// Reserva uma largura fixa para os textos ao lado ficarem alinhados.
+export function BareIcon({ icon, color, size = 22 }: { icon: IconName; color?: string; size?: number }) {
   const theme = useTheme();
-  const c = color ?? theme.primary;
   return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: 12,
-        alignItems: "center",
-        justifyContent: "center",
-        borderWidth: 1,
-        borderColor: `${c}8c`,
-        backgroundColor: `${c}14`,
-      }}
-    >
-      <Ionicons name={icon} size={size * 0.48} color={c} />
+    <View style={{ width: size + 6, alignItems: "center", justifyContent: "center" }}>
+      <Ionicons name={icon} size={size} color={color ?? theme.primaryInk} />
     </View>
   );
+}
+
+// Mantido com o nome antigo: agora é só o ícone, sem quadradinho.
+export function IconBox({ icon, color, size = 32 }: { icon: IconName; color?: string; size?: number }) {
+  return <BareIcon icon={icon} color={color} size={Math.round(size * 0.62)} />;
 }
 
 export function SectionHeader({

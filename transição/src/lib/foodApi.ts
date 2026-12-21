@@ -1,9 +1,6 @@
 // Integração com USDA FoodData Central API para dados nutricionais precisos
 // Base local expandida com alimentos brasileiros e internacionais (valores por 100g)
 
-const USDA_API_KEY = 'DEMO_KEY';
-const USDA_API_BASE = 'https://fdc.nal.usda.gov/api/foods/search';
-
 export interface FoodNutrient {
   calories: number;
   protein: number;
@@ -288,27 +285,6 @@ const fallbackFoods: Record<string, FoodNutrient> = {
   'seitan': { calories: 370, protein: 75, carbs: 14, fat: 2 },
   'tempeh': { calories: 193, protein: 20, carbs: 9, fat: 11 },
 };
-
-/**
- * Extrai nutrientes de um alimento da USDA API
- */
-function extractNutrients(foodItem: any): FoodNutrient {
-  const nutrients = foodItem.foodNutrients || [];
-  
-  const getValueByName = (name: string): number => {
-    const nutrient = nutrients.find((n: any) => 
-      n.nutrientName?.toLowerCase().includes(name.toLowerCase())
-    );
-    return nutrient?.value || 0;
-  };
-
-  return {
-    calories: getValueByName('energy') || getValueByName('calorie') || 0,
-    protein: getValueByName('protein') || 0,
-    carbs: getValueByName('carbohydrate') || 0,
-    fat: getValueByName('fat') || 0,
-  };
-}
 
 const MAX_RESULTS = 8;
 const STOPWORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'com', 'e', 'em', 'a', 'o']);

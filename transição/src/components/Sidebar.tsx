@@ -1,4 +1,4 @@
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useAuth } from "@/hooks/useAuth";
@@ -108,7 +108,7 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
         <Text style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 14.5, color: "#fff" }}>Adicionar</Text>
       </Pressable>
 
-      <View style={{ flex: 1, gap: 18 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 18 }} showsVerticalScrollIndicator={false}>
         {NAV.map(group => (
           <View key={group.title} style={{ gap: 2 }}>
             <Text style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: theme.inkMuted, opacity: 0.75, paddingHorizontal: 12, marginBottom: 4 }}>
@@ -117,7 +117,7 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
             {group.items.map(item)}
           </View>
         ))}
-      </View>
+      </ScrollView>
 
       <View style={{ gap: 10 }}>
         {item({ label: "Configurações", icon: "settings-outline", href: "/settings", section: "settings" })}

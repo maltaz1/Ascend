@@ -29,7 +29,7 @@ import { Grid } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
 import { useCheckPop } from "@/lib/motion";
 import { exportJson } from "@/lib/exportData";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const EMOJIS = ["🏃", "📚", "💪", "🧘", "💧", "🥗", "😴", "✍️", "🎵", "🧹", "💊", "🌿", "🧠", "🙏", "🎯"];
@@ -450,8 +450,8 @@ function HabitCardView({
   return (
     <Card style={{ gap: 12 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: `${color}1a` }}>
-          <Glyph emoji={habit.emoji} size={20} />
+        <View style={{ width: 30, alignItems: "center" }}>
+          <Glyph emoji={habit.emoji} size={26} />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt variant="bodyStrong" numberOfLines={1}>

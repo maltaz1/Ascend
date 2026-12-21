@@ -5,7 +5,7 @@ import { useStore } from "@/hooks/useStore";
 import { Card, ProgressRing, Screen, SectionTitle, Txt } from "@/components/ui";
 import { useTheme } from "@/theme";
 import { Corv } from "@/components/Corv";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 // Porta de pages/Achievements.tsx.
 export default function AchievementsScreen() {
@@ -41,8 +41,8 @@ export default function AchievementsScreen() {
         <Grid min={340} gap={12}>
         {unlocked.map(a => (
           <Card key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-            <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.accentSoft }}>
-              <Glyph emoji={a.emoji} size={22} />
+            <View style={{ width: 30, alignItems: "center" }}>
+              <Glyph emoji={a.emoji} size={26} />
             </View>
             <View style={{ flex: 1 }}>
               <Txt variant="h3">{a.title}</Txt>
@@ -62,8 +62,8 @@ export default function AchievementsScreen() {
       <Grid min={340} gap={12}>
       {locked.map(a => (
         <Card key={a.id} style={{ flexDirection: "row", alignItems: "center", gap: 12, opacity: 0.6 }}>
-          <View style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: theme.primarySoft }}>
-            <Ionicons name="lock-closed" size={18} color={theme.inkMuted} />
+          <View style={{ width: 30, alignItems: "center" }}>
+            <Ionicons name="lock-closed-outline" size={20} color={theme.inkMuted} />
           </View>
           <View style={{ flex: 1 }}>
             <Txt variant="h3">{a.title}</Txt>

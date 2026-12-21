@@ -1,13 +1,5 @@
 import { supabase } from "@/lib/supabase";
 import { logger } from "@/lib/logger";
-import type {
-  TaskDatabaseRow,
-  GoalDatabaseRow,
-  WorkoutDatabaseRow,
-  WorkoutSessionDatabaseRow,
-  MealDatabaseRow,
-  FinancialTransactionDatabaseRow,
-} from "./types";
 
 export async function loadTasks(userId: string) {
   const { data, error } = await supabase.from("tasks").select("*").eq("user_id", userId);

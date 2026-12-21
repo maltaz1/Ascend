@@ -243,9 +243,7 @@ export function NodeSheet({ attr, index, comp, onClose }: { attr: Attr; index: n
   return (
     <Sheet visible={visible} onClose={onClose} title={node.name}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: withAlpha(attr.color, st === "locked" ? 0.1 : 0.18), alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name={(st === "locked" ? "lock-closed-outline" : attr.icon) as never} size={22} color={st === "locked" ? theme.inkMuted : attr.ink} />
-        </View>
+        <Ionicons name={(st === "locked" ? "lock-closed-outline" : attr.icon) as never} size={28} color={st === "locked" ? theme.inkMuted : attr.ink} />
         <View style={{ flex: 1 }}>
           <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={attr.ink}>
             {attr.name} · camada {LAYOUT[i][0] + 1}
@@ -369,7 +367,6 @@ export function NodeSheet({ attr, index, comp, onClose }: { attr: Attr; index: n
 
 // Legenda das bolinhas sob cada habilidade.
 export function TreeLegend({ attr }: { attr: Attr }) {
-  const theme = useTheme();
   const Item = ({ shape, label }: { shape: "dot" | "ring" | "dia"; label: string }) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       {shape === "dia" ? (

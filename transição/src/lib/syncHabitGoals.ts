@@ -9,7 +9,7 @@
  */
 
 import { supabase } from "@/lib/supabase";
-import { getMondayOfDate, dateToWeekdayIndex } from "@/lib/weeklyGoals";
+import { getMondayOfDate } from "@/lib/weeklyGoals";
 import { _data, notify, persistState } from "@/store/state";
 
 /**

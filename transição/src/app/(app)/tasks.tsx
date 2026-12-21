@@ -320,9 +320,7 @@ function HistorySheet({
                 accessibilityLabel="Abrir este dia na lista de tarefas"
                 style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: theme.border }}
               >
-                <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: theme.primarySoft, alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name="calendar-outline" size={17} color={theme.primary} />
-                </View>
+                <Ionicons name="calendar-outline" size={22} color={theme.primary} />
                 <View style={{ flex: 1 }}>
                   <Txt variant="bodyStrong" numberOfLines={1}>
                     {dayLabel.charAt(0).toUpperCase() + dayLabel.slice(1)}

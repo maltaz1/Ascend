@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { _data, notify } from "./store";
+import { _data } from "./store";
 
 export async function getWorkouts() {
   const {

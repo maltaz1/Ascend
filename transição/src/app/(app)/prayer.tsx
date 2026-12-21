@@ -15,7 +15,7 @@ import { IS_DEMO } from "@/demo";
 import { ProGate } from "@/components/ProGate";
 import { Card, EmptyState, IconButton, Input, Screen, Segmented, Txt } from "@/components/ui";
 import { useTheme } from "@/theme";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 type Message = { id: string; role: "user" | "assistant"; content: string };
 

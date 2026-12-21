@@ -109,3 +109,6 @@ temp/
 
 # Manus version file (auto-generated, not part of source)
 client/public/__manus__/version.json
+
+# Operação Ascend: registro local dos agentes
+operacao/dados/

@@ -337,7 +337,11 @@ export default function SettingsScreen() {
           {avatar ? (
             <Image source={{ uri: avatar }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary }} />
           ) : (
-            <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary, backgroundColor: theme.raised }} />
+            <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary, backgroundColor: theme.raised, alignItems: "center", justifyContent: "center" }}>
+              <Txt variant="h2" color={theme.primaryInk}>
+                {(name.trim() || user?.email || "U").trim().charAt(0).toUpperCase()}
+              </Txt>
+            </View>
           )}
           <View style={{ flex: 1, gap: 4 }}>
             <Button label="Escolher Foto" icon="image-outline" compact onPress={() => void pickPhoto()} loading={uploading} />

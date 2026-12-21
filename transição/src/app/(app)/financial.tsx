@@ -15,7 +15,7 @@ import { DateStrip } from "@/components/DateStrip";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { resolveColor, useTheme } from "@/theme";
 import { useNewParam } from "@/hooks/useNewParam";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 // Mesmas categorias de pages/Financial.tsx.
 const EXPENSE_CATEGORIES = [
@@ -218,8 +218,8 @@ function Financial() {
         {(
           recent.map(t => (
             <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
-              <View style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: theme.raised }}>
-                <Glyph emoji={ICONS[t.category ?? ""] ?? (t.type === "income" ? "💰" : "🧾")} size={16} />
+              <View style={{ width: 28, alignItems: "center" }}>
+                <Glyph emoji={ICONS[t.category ?? ""] ?? (t.type === "income" ? "💰" : "🧾")} size={22} />
               </View>
               <View style={{ flex: 1 }}>
                 <Txt variant="bodyStrong" numberOfLines={1}>
@@ -271,7 +271,9 @@ function Comparison({ label, current, previous }: { label: string; current: numb
         }}
       >
         <Txt variant="mono" color={up ? "#7e22ce" : "#6d28d9"} style={{ fontWeight: "500" }}>
-          {up ? "↑" : delta < 0 ? "↓" : "="} {Math.abs(delta).toFixed(1)}% {up ? "maior" : delta < 0 ? "menor" : "igual"}
+          {previous <= 0
+            ? current > 0 ? "Sem período anterior" : "Sem movimento"
+            : `${up ? "↑" : delta < 0 ? "↓" : "="} ${Math.abs(delta).toFixed(1).replace(".", ",")}% ${up ? "maior" : delta < 0 ? "menor" : "igual"}`}
         </Txt>
       </View>
       <Txt variant="mono" muted style={{ fontSize: 12, fontWeight: "400" }}>

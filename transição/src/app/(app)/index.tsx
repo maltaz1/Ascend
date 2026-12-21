@@ -12,7 +12,7 @@ import { useCheckPop } from "@/lib/motion";
 import { toggleHabitWithGoals, toggleTask, weeklyDays } from "@/components/rows";
 import { Columns, useLayout } from "@/components/responsive";
 import { fonts, resolveColor, useTheme, withAlpha } from "@/theme";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 const PRIORITY_LABEL: Record<Task["priority"], string> = { low: "Prioridade baixa", medium: "Prioridade média", high: "Prioridade alta" };
@@ -245,9 +245,7 @@ function StatTile({ icon, color, value, label }: { icon: keyof typeof Ionicons.g
   const theme = useTheme();
   return (
     <View style={{ flex: 1, gap: 10, padding: 14, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}>
-      <View style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: withAlpha(color.startsWith("#") ? color : theme.primary, 0.18), alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon} size={17} color={color} />
-      </View>
+      <Ionicons name={icon} size={20} color={color} />
       <View>
         <AnimatedText style={{ fontFamily: fonts.display, fontSize: 22, letterSpacing: -0.6 }} text={value} />
         <Txt variant="caption" muted>
@@ -387,9 +385,7 @@ function HabitTile({ habit, date }: { habit: Habit; date: string }) {
       })}
     >
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: withAlpha(color, 0.18), alignItems: "center", justifyContent: "center" }}>
-          <Glyph emoji={habit.emoji} size={18} />
-        </View>
+        <Glyph emoji={habit.emoji} size={26} />
         <CheckCircle done={done} />
       </View>
       <View style={{ gap: 3 }}>
@@ -430,8 +426,8 @@ function GoalTile({ goal, habits }: { goal: Goal; habits: Habit[] }) {
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: withAlpha(color, 0.18), alignItems: "center", justifyContent: "center" }}>
-          <Glyph emoji={goal.emoji?.trim() || "🎯"} size={19} />
+        <View style={{ width: 28, alignItems: "center" }}>
+          <Glyph emoji={goal.emoji?.trim() || "🎯"} size={24} />
         </View>
         <View style={{ flex: 1 }}>
           <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 15 }} numberOfLines={1}>

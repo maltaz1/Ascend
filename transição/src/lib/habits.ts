@@ -45,7 +45,6 @@ export interface StreakInfo {
 // ─── CONSTANTES ───────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = 'flowzone_habits';
-const DATE_FORMAT = 'YYYY-MM-DD';
 
 // ─── UTILITÁRIOS DE DATA ───────────────────────────────────────────────────────
 

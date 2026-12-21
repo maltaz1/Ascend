@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, usePathname, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { fonts, useTheme, withAlpha } from "@/theme";
+import { fonts, useTheme } from "@/theme";
 import { Glass } from "./Glass";
 import { TAB_BAR_HEIGHT } from "./layout";
 import { Sheet, Txt } from "./ui";
@@ -87,9 +87,7 @@ export function TabBar() {
               { backgroundColor: theme.raised, borderColor: theme.border, transform: [{ scale: pressed ? 0.95 : 1 }] },
             ]}
           >
-            <View style={[styles.quickIcon, { backgroundColor: withAlpha(item.color, 0.18) }]}>
-              <Ionicons name={item.icon} size={22} color={item.color} />
-            </View>
+            <Ionicons name={item.icon} size={26} color={item.color} style={{ marginBottom: 2 }} />
             <Text style={{ fontFamily: fonts.bodySemi, fontSize: 13, color: theme.ink }}>{item.label}</Text>
           </Pressable>
         ))}
@@ -161,5 +159,4 @@ const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },
   quick: { width: "31%", flexGrow: 1, alignItems: "center", gap: 10, paddingVertical: 16, borderRadius: 20, borderWidth: 1 },
-  quickIcon: { width: 46, height: 46, borderRadius: 16, alignItems: "center", justifyContent: "center" },
 });

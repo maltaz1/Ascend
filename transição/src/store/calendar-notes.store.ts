@@ -1,6 +1,5 @@
 import { supabase } from "@/lib/supabase";
 import { CalendarNote, CalendarNoteFormData } from "./calendar.types";
-import { generateId } from "./utils";
 
 /**
  * Adiciona uma nova anotação ao calendário

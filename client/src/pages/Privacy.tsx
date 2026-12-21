@@ -71,7 +71,7 @@ export default function Privacy() {
         }}
       >
         <div style={{ marginBottom: 8, color: "#9ca3af", fontSize: 13 }}>
-          Última atualização: 30 de julho de 2026
+          Última atualização: 19 de dezembro de 2026
         </div>
 
         <h2
@@ -101,6 +101,10 @@ export default function Privacy() {
           <DataItem
             category="Dados de perfil"
             items={["Nome de exibição", "Foto de perfil (URL)"]}
+          />
+          <DataItem
+            category="Lista de espera"
+            items={["Nome e e-mail informados ao entrar na lista", "Código de convite gerado para você"]}
           />
           <DataItem
             category="Dados de uso do aplicativo"
@@ -139,9 +143,9 @@ export default function Privacy() {
                 <td style={tdStyle}>Execução de contrato</td>
               </tr>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                <td style={tdStyle}>Dados de dieta e treino</td>
+                <td style={tdStyle}>Dados de dieta e treino (dados de saúde)</td>
                 <td style={tdStyle}>Funcionalidade principal do app</td>
-                <td style={tdStyle}>Execução de contrato</td>
+                <td style={tdStyle}>Consentimento específico (art. 11 da LGPD), dado no app</td>
               </tr>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
                 <td style={tdStyle}>Dados financeiros</td>
@@ -149,8 +153,13 @@ export default function Privacy() {
                 <td style={tdStyle}>Execução de contrato</td>
               </tr>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
-                <td style={tdStyle}>Notas e orações</td>
+                <td style={tdStyle}>Notas e orações (podem revelar convicção religiosa)</td>
                 <td style={tdStyle}>Funcionalidade principal do app</td>
+                <td style={tdStyle}>Consentimento específico (art. 11 da LGPD), dado no app</td>
+              </tr>
+              <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                <td style={tdStyle}>Lista de espera (nome e e-mail)</td>
+                <td style={tdStyle}>Avisar do lançamento e liberar o benefício de fundador</td>
                 <td style={tdStyle}>Consentimento</td>
               </tr>
               <tr style={{ borderBottom: "1px solid var(--border)" }}>
@@ -213,10 +222,15 @@ export default function Privacy() {
                 <td style={tdStyle}>Página visitada, tipo de dispositivo</td>
                 <td style={tdStyle}>Análise de uso</td>
               </tr>
+              <tr style={{ borderBottom: "1px solid var(--border)" }}>
+                <td style={tdStyle}>Resend (e-mails)</td>
+                <td style={tdStyle}>E-mail e nome de quem entra na lista de espera</td>
+                <td style={tdStyle}>Envio de avisos de lançamento e boas-vindas</td>
+              </tr>
               <tr>
-                <td style={tdStyle}>OpenAI (via API)</td>
-                <td style={tdStyle}>Texto das conversas de oração</td>
-                <td style={tdStyle}>Funcionalidade de IA</td>
+                <td style={tdStyle}>RevenueCat e Google Play (assinatura PRO)</td>
+                <td style={tdStyle}>Identificador da conta e status da assinatura</td>
+                <td style={tdStyle}>Cobrança e liberação do plano PRO no app Android</td>
               </tr>
             </tbody>
           </table>
@@ -271,7 +285,7 @@ export default function Privacy() {
             <li>Sua sessão será encerrada em todos os dispositivos.</li>
           </ul>
           <p style={{ color: "#d1d5db", fontSize: 14, lineHeight: 1.7, marginTop: 16 }}>
-            Para excluir sua conta, acesse <strong>Configurações &gt; Privacidade e Dados &gt; Excluir Conta</strong>. Por segurança, o processo exige a confirmação da sua senha antes da exclusão (reautenticação), impedindo que sessões abertas por terceiros apaguem seus dados.
+            Instruções públicas, sem precisar entrar no app, estão na <a href="/excluir-conta" style={{ color: "var(--primary)" }}>página de exclusão de conta</a>. Para excluir sua conta pelo app, acesse <strong>Configurações &gt; Privacidade e Dados &gt; Excluir Conta</strong>. Por segurança, o processo exige a confirmação da sua senha antes da exclusão (reautenticação), impedindo que sessões abertas por terceiros apaguem seus dados.
           </p>
         </Section>
 

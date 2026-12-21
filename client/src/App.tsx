@@ -66,6 +66,7 @@ import Login from "./pages/Login";
 // Páginas públicas (LGPD)
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import DeleteAccount from "./pages/DeleteAccount";
 
 type Tab =
   | "dashboard"
@@ -422,7 +423,7 @@ function App() {
   }, []);
 
     useEffect(() => {
-    if (location.pathname === "/reset-password" || location.pathname === "/privacy" || location.pathname === "/terms") return;
+    if (location.pathname === "/reset-password" || location.pathname === "/privacy" || location.pathname === "/terms" || location.pathname === "/excluir-conta") return;
     if (!user?.id) {
       stopRealtimeSync();
       return;
@@ -443,6 +444,9 @@ function App() {
   }
   if (location.pathname === "/terms") {
     return <Terms />;
+  }
+  if (location.pathname === "/excluir-conta") {
+    return <DeleteAccount />;
   }
 
   if (loading) {

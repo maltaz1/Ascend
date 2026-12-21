@@ -54,8 +54,8 @@ function Point({ icon, color, title, children }: { icon: string; color?: string;
   const c = color ?? theme.primaryInk;
   return (
     <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start", padding: 14, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}>
-      <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: withAlpha(c, 0.16), alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon as never} size={19} color={c} />
+      <View style={{ width: 28, alignItems: "center", paddingTop: 1 }}>
+        <Ionicons name={icon as never} size={22} color={c} />
       </View>
       <View style={{ flex: 1, gap: 3 }}>
         <Txt variant="bodyStrong">{title}</Txt>
@@ -317,9 +317,7 @@ function useSteps(): Step[] {
               <View key={a.id} style={{ width: "48%", flexGrow: 1 }}>
                 <Rise delay={k * 70}>
                   <View style={{ gap: 8, padding: 14, borderRadius: 20, backgroundColor: withAlpha(a.color, 0.12), borderWidth: 1, borderColor: withAlpha(a.color, 0.38), minHeight: 118 }}>
-                    <View style={{ width: 34, height: 34, borderRadius: 12, backgroundColor: withAlpha(a.color, 0.24), alignItems: "center", justifyContent: "center" }}>
-                      <Ionicons name={a.icon as never} size={18} color={a.ink} />
-                    </View>
+                    <Ionicons name={a.icon as never} size={24} color={a.ink} />
                     <Txt variant="bodyStrong" color={a.ink}>
                       {a.name}
                     </Txt>
@@ -488,11 +486,9 @@ function useSteps(): Step[] {
           ].map((s, k) => (
             <Rise key={s.n} delay={k * 110}>
               <View style={{ flexDirection: "row", gap: 14, alignItems: "center", padding: 14, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}>
-                <View style={{ width: 40, height: 40, borderRadius: 14, backgroundColor: withAlpha(theme.primary, 0.2), alignItems: "center", justifyContent: "center" }}>
-                  <Txt style={{ fontFamily: fonts.display, fontSize: 18 }} color={theme.primaryInk}>
-                    {s.n}
-                  </Txt>
-                </View>
+                <Txt style={{ fontFamily: fonts.display, fontSize: 26, width: 30, textAlign: "center" }} color={theme.primaryInk}>
+                  {s.n}
+                </Txt>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Txt variant="bodyStrong">{s.t}</Txt>
                   <Txt variant="caption" muted>
@@ -569,9 +565,7 @@ export function EuTour({ visible, onClose }: { visible: boolean; onClose: () => 
           />
           <View style={{ gap: 6 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <View style={{ width: 28, height: 28, borderRadius: 10, backgroundColor: withAlpha(step.accent, 0.2), alignItems: "center", justifyContent: "center" }}>
-                <Ionicons name={step.icon as never} size={15} color={step.accent} />
-              </View>
+              <Ionicons name={step.icon as never} size={18} color={step.accent} />
               <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={theme.primaryInk}>
                 {step.kicker}
               </Txt>

@@ -23,7 +23,7 @@ import { ProGate } from "@/components/ProGate";
 import { Button, Card, Input, Marginalia, ProgressBar, ProgressRing, Screen, Segmented, Sheet, Txt } from "@/components/ui";
 import { longDate } from "@/components/rows";
 import { fonts, resolveColor, useTheme } from "@/theme";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 // Mesmos tipos de refeição de pages/Diet.tsx.
 const MEAL_TYPES = {
@@ -162,9 +162,7 @@ function Diet() {
         return (
           <View key={type} style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <View style={{ width: 26, height: 26, borderRadius: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}66` }}>
-                <Glyph emoji={config.emoji} size={14} />
-              </View>
+              <Glyph emoji={config.emoji} size={20} />
               <Txt variant="h3" color={color} style={{ flex: 1 }}>
                 {config.label}
               </Txt>

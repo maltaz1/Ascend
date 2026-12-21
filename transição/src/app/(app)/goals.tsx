@@ -13,7 +13,7 @@ import { COMMON_FREQUENCIES, countActiveWeeklyGoals, getWeekConsistencyAverage, 
 import { fonts, resolveColor, useTheme } from "@/theme";
 import { Grid, useLayout } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 // Mesmos ícones e tintas do formulário do web.
 const EMOJIS = ["📚", "🏃", "💼", "💰", "🎯", "💪", "🧘", "✈", "🎨", "💧", "📷", "🎓"];
@@ -155,9 +155,7 @@ function EmptySection({
   const theme = useTheme();
   return (
     <Card style={{ alignItems: "center", gap: 10, paddingVertical: 28, borderStyle: "dashed" }}>
-      <View style={{ width: 52, height: 52, borderRadius: 14, backgroundColor: theme.raised, alignItems: "center", justifyContent: "center" }}>
-        <Ionicons name={icon} size={22} color={theme.primary} />
-      </View>
+      <Ionicons name={icon} size={32} color={theme.primary} />
       <Txt variant="h3">{title}</Txt>
       <Txt variant="caption" muted style={{ textAlign: "center", maxWidth: 300 }}>
         {subtitle}

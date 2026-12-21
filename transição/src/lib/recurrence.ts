@@ -15,14 +15,6 @@ function addDays(date: Date, days: number): Date {
   return result;
 }
 
-function isSameDay(a: Date, b: Date): boolean {
-  return (
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate()
-  );
-}
-
 export function getRecurrenceDates(
   recurrence: RecurrenceConfig,
   startDate: string, // YYYY-MM-DD

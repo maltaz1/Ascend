@@ -21,7 +21,7 @@ import { fonts, resolveColor, useTheme } from "@/theme";
 import { Button, Card, ProgressBar, Row, Stamp, Txt } from "./ui";
 import { Sparkline } from "./charts";
 import { ACTION_LABEL, parseTag, taskAttrXP } from "@/lib/attributes";
-import { Glyph, stripEmoji } from "@/components/Glyph";
+import { Glyph } from "@/components/Glyph";
 
 const PRIORITY_LABEL: Record<Task["priority"], string> = { low: "Baixa", medium: "Média", high: "Alta" };
 
@@ -365,19 +365,8 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
   return (
     <Card>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
-        <View
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: `${color}22`,
-            borderWidth: 1,
-            borderColor: `${color}66`,
-          }}
-        >
-          <Glyph emoji={goal.emoji} size={19} fallback={goal.title.charAt(0).toUpperCase()} />
+        <View style={{ width: 30, alignItems: "center" }}>
+          <Glyph emoji={goal.emoji} size={26} fallback={goal.title.charAt(0).toUpperCase()} />
         </View>
         <View style={{ flex: 1, gap: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -528,19 +517,8 @@ export function LongTermGoalCard({ goal }: { goal: Goal }) {
   return (
     <Card>
       <Pressable onPress={() => setExpanded(v => !v)} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
-        <View
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 14,
-            alignItems: "center",
-            justifyContent: "center",
-            backgroundColor: finished ? `${theme.success}26` : `${color}22`,
-            borderWidth: 1,
-            borderColor: finished ? `${theme.success}80` : `${color}66`,
-          }}
-        >
-          <Glyph emoji={goal.emoji} size={19} fallback={goal.title.charAt(0).toUpperCase()} />
+        <View style={{ width: 30, alignItems: "center" }}>
+          <Glyph emoji={goal.emoji} size={26} fallback={goal.title.charAt(0).toUpperCase()} />
         </View>
         <View style={{ flex: 1, gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center" }}>

@@ -243,18 +243,23 @@ function WeeklyMissions({ missions }: { missions: Mission[] }) {
       {missions.map(m => {
         const complete = m.value >= m.goal;
         return (
-          <View key={m.title} style={{ flexDirection: "row", gap: 12, padding: 12, borderRadius: 16, backgroundColor: theme.raised }}>
-            <View style={{ width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: withAlpha(m.color, 0.18) }}>
-              <Ionicons name={complete ? "checkmark" : m.icon} size={19} color={complete ? theme.success : m.color} />
-            </View>
+          <View key={m.title} style={{ flexDirection: "row", gap: 12, paddingVertical: 4, paddingRight: 4 }}>
+            <View style={{ width: 3, borderRadius: 2, backgroundColor: complete ? theme.success : m.color, opacity: complete ? 1 : 0.85 }} />
             <View style={{ flex: 1, gap: 7 }}>
-              <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 8 }}>
                 <Txt variant="bodyStrong" style={{ flex: 1 }}>
                   {m.title}
                 </Txt>
-                <Txt variant="caption" muted style={{ fontFamily: fonts.displaySemi }}>
-                  {Math.min(m.value, m.goal)}/{m.goal}
-                </Txt>
+                {complete ? (
+                  <Ionicons name="checkmark" size={16} color={theme.success} />
+                ) : (
+                  <Txt style={{ fontFamily: fonts.display, fontSize: 17 }} color={m.color}>
+                    {Math.min(m.value, m.goal)}
+                    <Txt variant="caption" muted>
+                      /{m.goal}
+                    </Txt>
+                  </Txt>
+                )}
               </View>
               <ProgressBar percent={(Math.min(m.value, m.goal) / m.goal) * 100} color={m.color} height={6} />
               <Txt variant="caption" muted>
@@ -443,10 +448,8 @@ function Timeline({ moments }: { moments: Moment[] }) {
         <View>
           {moments.map((m, i) => (
             <View key={`${m.date}-${m.title}-${m.detail}`} style={{ flexDirection: "row", gap: 14 }}>
-              <View style={{ alignItems: "center", width: 36 }}>
-                <View style={{ width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: withAlpha(m.color, 0.16) }}>
-                  <Ionicons name={m.icon} size={18} color={m.color} />
-                </View>
+              <View style={{ alignItems: "center", width: 20 }}>
+                <View style={{ width: 12, height: 12, borderRadius: 6, marginTop: 4, backgroundColor: m.color }} />
                 {i < moments.length - 1 ? <View style={{ flex: 1, width: 2, marginVertical: 4, backgroundColor: theme.border }} /> : null}
               </View>
               <View style={{ flex: 1, paddingBottom: i < moments.length - 1 ? 16 : 0, gap: 2 }}>

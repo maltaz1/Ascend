@@ -1,4 +1,4 @@
-import { AppData, Achievement } from "./types";
+import { AppData } from "./types";
 import { getTodayString, toYYYYMMDD } from "./utils";
 
 const achievementPredicates: Record<string, (data: AppData) => boolean> = {

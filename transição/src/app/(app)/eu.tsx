@@ -11,7 +11,7 @@ import { EuTour, tourSeen } from "@/components/EuTour";
 import { Corv } from "@/components/Corv";
 import { EuExtras } from "@/components/EuExtras";
 import { Landscape } from "@/components/Landscape";
-import { fonts, useTheme, withAlpha } from "@/theme";
+import { fonts, useTheme } from "@/theme";
 
 type View_ = "attrs" | "tree";
 
@@ -52,9 +52,7 @@ export default function EuScreen() {
               {attr.name}
             </Txt>
           </View>
-          <View style={{ width: 46, height: 46, borderRadius: 16, backgroundColor: withAlpha(attr.color, 0.18), alignItems: "center", justifyContent: "center" }}>
-            <Ionicons name={attr.icon as never} size={22} color={attr.ink} />
-          </View>
+          <Ionicons name={attr.icon as never} size={34} color={attr.ink} />
         </View>
 
         <Card style={{ flexDirection: "row", gap: 8 }}>
@@ -153,8 +151,8 @@ export default function EuScreen() {
               .sort((a, b) => b.xp - a.xp)
               .map(s => (
                 <Card key={s.attr.id} onPress={() => setBranch(s.attr.id)} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                  <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: withAlpha(s.attr.color, 0.18), alignItems: "center", justifyContent: "center" }}>
-                    <Ionicons name={s.attr.icon as never} size={21} color={s.attr.ink} />
+                  <View style={{ width: 28, alignItems: "center" }}>
+                    <Ionicons name={s.attr.icon as never} size={24} color={s.attr.ink} />
                   </View>
                   <View style={{ flex: 1, gap: 8 }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -202,8 +200,8 @@ export default function EuScreen() {
                     }}
                     style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
                   >
-                    <View style={{ width: 44, height: 44, borderRadius: 15, backgroundColor: withAlpha(a.color, 0.18), alignItems: "center", justifyContent: "center" }}>
-                      <Ionicons name={a.icon as never} size={21} color={a.ink} />
+                    <View style={{ width: 28, alignItems: "center" }}>
+                      <Ionicons name={a.icon as never} size={24} color={a.ink} />
                     </View>
                     <View style={{ flex: 1, gap: 7 }}>
                       <Txt variant="bodyStrong">{TREES[id][i].name}</Txt>

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { Workout, WorkoutSession, CatalogExercise, Exercise } from "./types";
+import { Workout, WorkoutSession, CatalogExercise } from "./types";
 import { DEFAULT_EXERCISE_CATALOG, isDefaultExercise } from "./default-exercises";
 import { _data, notify, persistState, markActiveToday } from "./state";
 import { generateId } from "./utils";

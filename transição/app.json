@@ -17,7 +17,12 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.ascendprod.app"
+      "package": "com.ascendprod.app",
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -36,7 +41,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O Ascend usa suas fotos para você escolher a foto de perfil."
+          "photosPermission": "O Ascend usa suas fotos para você escolher a foto de perfil.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [

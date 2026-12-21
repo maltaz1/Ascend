@@ -71,9 +71,7 @@ export default function MoreScreen() {
               })}
             >
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <View style={{ width: 42, height: 42, borderRadius: 15, backgroundColor: withAlpha(item.color, 0.18), alignItems: "center", justifyContent: "center" }}>
-                  <Ionicons name={item.icon} size={21} color={item.color} />
-                </View>
+                <Ionicons name={item.icon} size={26} color={item.color} />
                 {locked ? <Ionicons name="lock-closed-outline" size={16} color={theme.inkMuted} /> : null}
               </View>
               <View>
@@ -135,8 +133,8 @@ export default function MoreScreen() {
 
 function IconTile({ icon, color }: { icon: IconName; color: string }) {
   return (
-    <View style={{ width: 38, height: 38, borderRadius: 13, backgroundColor: withAlpha(color, 0.18), alignItems: "center", justifyContent: "center" }}>
-      <Ionicons name={icon} size={19} color={color} />
+    <View style={{ width: 28, alignItems: "center" }}>
+      <Ionicons name={icon} size={22} color={color} />
     </View>
   );
 }
