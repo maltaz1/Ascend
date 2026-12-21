@@ -35,6 +35,7 @@ function NoteEditor() {
   const [status, setStatus] = useState<SyncStatus>("idle");
   const [showMenu, setShowMenu] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loadingNotes, setLoadingNotes] = useState(true);
   const pending = useRef(false);
   const bodyChanged = useRef(false);
   const latest = useRef({ title: "", body: "", content: "" });
@@ -45,6 +46,7 @@ function NoteEditor() {
       const found = notes.find(n => n.id === id) ?? null;
       setFolders(f);
       setNote(found);
+      setLoadingNotes(false);
       if (found) {
         setTitle(found.title);
         setBody(htmlToText(found.content));
@@ -139,7 +141,7 @@ function NoteEditor() {
   if (!note) {
     return (
       <Screen back title="Nota">
-        <Txt muted>Carregando notas...</Txt>
+        <Txt muted>{loadingNotes ? "Carregando notas..." : "Esta nota não existe ou foi apagada."}</Txt>
       </Screen>
     );
   }

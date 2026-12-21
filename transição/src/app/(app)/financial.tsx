@@ -6,7 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { addTransaction, deleteTransaction } from "@/store/financial.store";
 import { formatCurrency } from "@/lib/financial";
 import { getTodayString } from "@/lib/store";
-import { notifyError, notifySuccess } from "@/lib/notifications";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
 import { Button, Card, Input, Marginalia, Screen, Segmented, Sheet, Txt } from "@/components/ui";
@@ -294,10 +294,14 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
 
   const categories = type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
   const value = Number(amount.replace(/\./g, "").replace(",", "."));
-  const valid = name.trim().length > 0 && value > 0;
+  const valid = name.trim().length > 0 && amount.trim().length > 0;
 
   const save = async () => {
     if (!valid) return;
+    if (!(value > 0)) {
+      notifyWarning("Valor inválido", "Digite um valor numérico maior que zero.");
+      return;
+    }
     setSaving(true);
     try {
       await addTransaction({ title: name.trim(), amount: value, type, category, date });

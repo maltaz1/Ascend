@@ -17,7 +17,7 @@ import {
 } from "@/store/workouts.store";
 import { getTodayString } from "@/lib/store";
 import type { Exercise, Workout, WorkoutSet } from "@/store/types";
-import { generateId } from "@/store/utils";
+import { generateId, parseLocalDate } from "@/store/utils";
 import { notifyError, notifySuccess } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
@@ -41,7 +41,7 @@ function normalizeSearch(value: string) {
 
 const toInt = (value: string, fallback = 0) => {
   const n = parseInt(value, 10);
-  return Number.isFinite(n) ? n : fallback;
+  return Number.isFinite(n) ? Math.max(0, n) : fallback;
 };
 
 export default function AcademyScreen() {
@@ -285,7 +285,7 @@ function Academy() {
                   <View style={{ flex: 1 }}>
                     <Txt variant="bodyStrong">{session.workoutName}</Txt>
                     <Txt variant="caption" muted>
-                      {new Date(session.date).toLocaleDateString("pt-BR")} • {session.durationMinutes} min
+                      {parseLocalDate(session.date).toLocaleDateString("pt-BR")} • {session.durationMinutes} min
                     </Txt>
                   </View>
                   <Pressable onPress={() => void deleteWorkoutSession(session.id)} hitSlop={8} accessibilityLabel="Excluir treino do histórico">
@@ -462,7 +462,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
   const finish = async () => {
     let totalVolume = 0;
     const exercises = session.exercises.map(ex => {
-      const sets: WorkoutSet[] = ex.sets.map(s => ({ weight: parseFloat(s.weight.replace(",", ".")) || 0, reps: toInt(s.reps), type: s.type }));
+      const sets: WorkoutSet[] = ex.sets.map(s => ({ weight: Math.max(0, parseFloat(s.weight.replace(",", ".")) || 0), reps: toInt(s.reps), type: s.type }));
       const volume = sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
       totalVolume += volume;
       return { exerciseName: ex.name, sets, totalVolume: volume };
@@ -496,7 +496,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
       {session.exercises.map((exercise, exIdx) => {
         const last = getLastExercisePerformance(exercise.name);
         const lastSets = last?.sets ?? [];
-        const volume = exercise.sets.reduce((sum, s) => sum + (parseFloat(s.weight.replace(",", ".")) || 0) * toInt(s.reps), 0);
+        const volume = exercise.sets.reduce((sum, s) => sum + Math.max(0, parseFloat(s.weight.replace(",", ".")) || 0) * toInt(s.reps), 0);
         return (
           <Card key={exercise.id}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>

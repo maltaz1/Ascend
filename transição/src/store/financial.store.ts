@@ -1,3 +1,4 @@
+import { notifyError } from "@/lib/notifications";
 import { supabase } from "@/lib/supabase";
 import { FinancialTransaction } from "./types";
 import { _data, notify, persistState } from "./state";
@@ -98,6 +99,7 @@ export async function addTransaction(transaction: {
 
     if (!user) {
       console.error("Usuário não encontrado");
+      notifyError("Transação não salva", "Entre na sua conta e tente de novo.");
       _data.financial.transactions = _data.financial.transactions.filter(item => item.id !== optimisticTransaction.id);
       notify();
       persistState();
@@ -121,6 +123,7 @@ export async function addTransaction(transaction: {
 
     if (error || !data) {
       console.error(error);
+      notifyError("Transação não salva", "Não foi possível gravar agora. Tente de novo.");
       _data.financial.transactions = _data.financial.transactions.filter(item => item.id !== optimisticTransaction.id);
       notify();
       persistState();

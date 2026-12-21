@@ -48,7 +48,7 @@ export const APPOINTMENT_COLORS = [
   { name: "Roxo", value: "#A855F7" },
   { name: "Rosa", value: "#c084fc" },
   { name: "Cyan", value: "#ddd6fe" },
-  { name: "Amarelo", value: "#ddd6fe" },
+  { name: "Amarelo", value: "#fde68a" },
 ] as const;
 
 export const APPOINTMENT_CATEGORIES = [

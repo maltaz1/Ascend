@@ -17,7 +17,7 @@ import {
 } from "@/lib/store";
 import { calculateMacrosForQuantity, searchFoods, type FoodSearchResult } from "@/lib/foodApi";
 import { generateId } from "@/store/utils";
-import { notifyInfo, notifySuccess } from "@/lib/notifications";
+import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
 import { Button, Card, Input, Marginalia, ProgressBar, ProgressRing, Screen, Segmented, Sheet, Txt } from "@/components/ui";
@@ -319,6 +319,10 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
 
   const addFood = () => {
     if (!foodName || !calories) return;
+    if (!(num(calories) >= 0)) {
+      notifyWarning("Calorias inválidas", "Digite um valor de calorias igual ou maior que zero.");
+      return;
+    }
     setFoods(prev => [
       ...prev,
       {

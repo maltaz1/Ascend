@@ -27,7 +27,7 @@ export default function AchievementsScreen() {
           <Txt variant="h2">Nível {data.user.level}</Txt>
           <Txt muted>{totalXP.toLocaleString("pt-BR")} XP no total</Txt>
           <Txt variant="caption" muted>
-            {data.user.totalTasksCompleted} tarefas · {data.user.totalGoalsCompleted} metas concluídas
+            {data.user.totalTasksCompleted} {data.user.totalTasksCompleted === 1 ? "tarefa" : "tarefas"} · {data.user.totalGoalsCompleted} {data.user.totalGoalsCompleted === 1 ? "meta concluída" : "metas concluídas"}
           </Txt>
         </View>
       </Card>

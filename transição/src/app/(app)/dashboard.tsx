@@ -318,7 +318,7 @@ export default function DashboardScreen() {
             size={110}
             stroke={16}
             slices={priorities.map(p => ({ value: p.value, color: resolveColor(p.color, theme), label: p.name }))}
-            center={String(tasks.length)}
+            center={String(priorities.reduce((sum, p) => sum + p.value, 0))}
           />
           <View style={{ flex: 1 }}>
             <Legend series={priorities.map(p => ({ label: `${p.name} (${p.value})`, color: resolveColor(p.color, theme) }))} />

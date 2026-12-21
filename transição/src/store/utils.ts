@@ -16,6 +16,12 @@ export function toYYYYMMDD(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/** Lê "AAAA-MM-DD" como data LOCAL. `new Date("AAAA-MM-DD")` vira UTC e, no Brasil, cai no dia anterior. */
+export function parseLocalDate(value: string): Date {
+  const [year, month, day] = value.slice(0, 10).split("-").map(Number);
+  return new Date(year, (month || 1) - 1, day || 1);
+}
+
 export function getTodayString(): string {
   return toYYYYMMDD(new Date());
 }

@@ -19,7 +19,7 @@ import { deleteAccount } from "@/lib/account";
 import { manageStoreSubscription } from "@/lib/purchases";
 import { exportJson } from "@/lib/exportData";
 import { animationsEnabled, setAnimationsEnabled } from "@/lib/motion";
-import { notifyError, notifySuccess } from "@/lib/notifications";
+import { notifyError, notifySuccess, notifyWarning } from "@/lib/notifications";
 import {
   askReminderPermission,
   formatTime,
@@ -128,8 +128,12 @@ export default function SettingsScreen() {
 
   const saveProfile = async () => {
     if (!user) return;
-    if (name.trim() && name.trim() !== data.user.name) updateUserName(name.trim());
-    const { error } = await supabase.from("profiles").upsert({ id: user.id, name, bio, avatar_url: avatar });
+    if (!name.trim()) {
+      notifyWarning("Nome obrigatório", "Digite seu nome para salvar o perfil.");
+      return;
+    }
+    if (name.trim() !== data.user.name) updateUserName(name.trim());
+    const { error } = await supabase.from("profiles").upsert({ id: user.id, name: name.trim(), bio, avatar_url: avatar });
     if (error) notifyError("Erro ao salvar perfil", error.message);
     else notifySuccess("Perfil salvo!");
   };

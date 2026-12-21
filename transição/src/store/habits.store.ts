@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { Habit } from "./types";
 import { _data, notify, persistState, markActiveToday, markSelfWrite } from "./state";
-import { generateId, getTodayString, toYYYYMMDD } from "./utils";
+import { generateId, getTodayString, parseLocalDate, toYYYYMMDD } from "./utils";
 import { addXP } from "./xp-system";
 import { evaluateAchievements } from "./achievements";
 
@@ -181,7 +181,7 @@ export function getHabitMonthRate(habit: Habit, year: number, month: number): nu
 }
 
 export function getHabitStreak(habit: Habit): number {
-  const today = new Date(getTodayString());
+  const today = parseLocalDate(getTodayString());
   let streak = 0;
 
   for (let offset = 0; offset < 365; offset += 1) {
