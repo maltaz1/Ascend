@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { ActivityIndicator, Linking, Pressable, Switch, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Linking, Platform, Pressable, Switch, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { supabase } from "@/lib/supabase";
+import { supabase, takeAuthError } from "@/lib/supabase";
 import { signInWithProvider, type OAuthProvider } from "@/lib/oauth";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { Button, Input, Screen, Segmented, Txt } from "@/components/ui";
@@ -27,6 +27,17 @@ export default function LoginScreen() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [social, setSocial] = useState<OAuthProvider | null>(null);
+
+  // Web: o Google/Supabase voltam para a página com o erro na URL (?error=… ou #error=…).
+  // Mostra uma mensagem em português e limpa a URL.
+  useEffect(() => {
+    const failure = takeAuthError();
+    if (!failure) return;
+    const { code, detail } = failure;
+    const message = code === "access_denied" ? "Você cancelou o login com o Google." : "Não foi possível entrar com o Google. Tente de novo em instantes.";
+    notifyError("Não foi possível entrar", detail && code !== "access_denied" ? `${message} (${detail})` : message);
+    if (Platform.OS === "web") window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const handleLogin = async () => {
     setLoading(true);
@@ -78,9 +89,6 @@ export default function LoginScreen() {
       notifyWarning("Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar uma conta.");
       return;
     }
-    // Entrar com o Google não usa o formulário: limpa o que o navegador possa ter preenchido.
-    setEmail("");
-    setPassword("");
     setSocial(provider);
     const { error } = await signInWithProvider(provider);
     setSocial(null);
@@ -89,7 +97,7 @@ export default function LoginScreen() {
   };
 
   const handleForgotPassword = async () => {
-    if (!email) {
+    if (!email.trim()) {
       notifyWarning("Digite seu e-mail primeiro.");
       return;
     }

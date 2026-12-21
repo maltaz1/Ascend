@@ -29,6 +29,25 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
   },
 });
 
+// Web: o Google/Supabase voltam com o erro na URL (?error=… ou #error=…). O roteador troca a URL
+// para /login logo em seguida, então o erro é guardado aqui, no carregamento, para a tela de login mostrar.
+let pendingAuthError: { code: string; detail: string } | null = null;
+if (Platform.OS === "web" && typeof window !== "undefined") {
+  const query = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const code = query.get("error") ?? hash.get("error");
+  if (code) {
+    pendingAuthError = { code, detail: query.get("error_description") ?? hash.get("error_description") ?? "" };
+  }
+}
+
+/** Entrega (uma vez) o erro de login que veio na URL, se houver. */
+export function takeAuthError() {
+  const error = pendingAuthError;
+  pendingAuthError = null;
+  return error;
+}
+
 // Só renova o token enquanto o app está em primeiro plano.
 AppState.addEventListener("change", state => {
   if (state === "active") {
