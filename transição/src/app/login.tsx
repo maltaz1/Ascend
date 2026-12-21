@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ActivityIndicator, Linking, Pressable, Switch, View } from "react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import Svg, { Path } from "react-native-svg";
 import { supabase } from "@/lib/supabase";
 import { signInWithProvider, type OAuthProvider } from "@/lib/oauth";
@@ -126,8 +125,7 @@ export default function LoginScreen() {
         />
 
         <View style={{ gap: 10 }}>
-          <SocialButton provider="google" label={mode === "login" ? "Entrar com Google" : "Criar conta com Google"} loading={social === "google"} disabled={loading || social !== null} onPress={() => void handleSocial("google")} />
-          <SocialButton provider="apple" label={mode === "login" ? "Entrar com Apple" : "Criar conta com Apple"} loading={social === "apple"} disabled={loading || social !== null} onPress={() => void handleSocial("apple")} />
+          <SocialButton label={mode === "login" ? "Entrar com Google" : "Criar conta com Google"} loading={social === "google"} disabled={loading || social !== null} onPress={() => void handleSocial("google")} />
         </View>
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
@@ -191,42 +189,26 @@ export default function LoginScreen() {
   );
 }
 
-// Botão grande de login social em vidro colorido (GlassView no iOS 26, vidro imitado no Android e na web):
-// Google em vidro azul, com o "G" colorido num disco branco; Apple em vidro prateado.
-function SocialButton({ provider, label, loading, disabled, onPress }: { provider: OAuthProvider; label: string; loading: boolean; disabled: boolean; onPress: () => void }) {
-  const google = provider === "google";
-  const ink = google ? "#ffffff" : "#111111";
+// Botão grande de login social em vidro azul (GlassView no iOS 26, vidro imitado no Android e na web),
+// com o "G" colorido num disco branco para manter as cores da marca legíveis.
+function SocialButton({ label, loading, disabled, onPress }: { label: string; loading: boolean; disabled: boolean; onPress: () => void }) {
   return (
-    <Glass
-      tint={google ? "#4285F4" : "#ffffff"}
-      interactive
-      refract
-      style={{ height: 54, borderRadius: 16, overflow: "hidden", opacity: disabled && !loading ? 0.6 : 1 }}
-    >
+    <Glass tint="#4285F4" interactive refract style={{ height: 54, borderRadius: 16, overflow: "hidden", opacity: disabled && !loading ? 0.6 : 1 }}>
       <Pressable
         onPress={onPress}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={label}
-        style={({ pressed }) => ({
-          flex: 1,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
-        })}
+        style={({ pressed }) => ({ flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, transform: [{ scale: pressed ? 0.98 : 1 }] })}
       >
         {loading ? (
-          <ActivityIndicator size="small" color={ink} />
-        ) : google ? (
+          <ActivityIndicator size="small" color="#ffffff" />
+        ) : (
           <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" }}>
             <GoogleG size={19} />
           </View>
-        ) : (
-          <Ionicons name="logo-apple" size={24} color={ink} />
         )}
-        <Txt style={{ fontSize: 16, fontWeight: "700" }} color={ink}>
+        <Txt style={{ fontSize: 16, fontWeight: "700" }} color="#ffffff">
           {label}
         </Txt>
       </Pressable>

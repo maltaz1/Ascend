@@ -1,7 +1,7 @@
 // Instala um localStorage síncrono (SQLite) — o store e a sessão do Supabase dependem dele.
 import "expo-sqlite/localStorage/install";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 import { logger } from "./logger";
 
 // Importado direto (e não de @/demo) para não criar ciclo com o store.
@@ -23,8 +23,8 @@ export const supabase: SupabaseClient = createClient(supabaseUrl, supabaseAnonKe
   auth: {
     storage: localStorage,
     persistSession: true,
-    // Não há URL para ler a sessão no Android/iOS.
-    detectSessionInUrl: false,
+    // No Android/iOS não há URL para ler a sessão; na web o login com Google volta com ?code= na URL.
+    detectSessionInUrl: Platform.OS === "web",
     autoRefreshToken: true,
   },
 });
