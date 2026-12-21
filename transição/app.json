@@ -54,7 +54,8 @@
           "resizeMode": "contain",
           "backgroundColor": "#0f0c1f"
         }
-      ]
+      ],
+      "expo-web-browser"
     ],
     "scheme": "ascend",
     "experiments": {

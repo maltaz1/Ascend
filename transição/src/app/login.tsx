@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { Linking, Pressable, Switch, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, Switch, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import Svg, { Path } from "react-native-svg";
 import { supabase } from "@/lib/supabase";
+import { signInWithProvider, type OAuthProvider } from "@/lib/oauth";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { Button, Input, Screen, Segmented, Txt } from "@/components/ui";
 import { Glass } from "@/components/Glass";
@@ -24,6 +27,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [social, setSocial] = useState<OAuthProvider | null>(null);
 
   const handleLogin = async () => {
     setLoading(true);
@@ -70,6 +74,18 @@ export default function LoginScreen() {
     setMode("login");
   };
 
+  const handleSocial = async (provider: OAuthProvider) => {
+    if (mode === "signup" && !acceptTerms) {
+      notifyWarning("Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar uma conta.");
+      return;
+    }
+    setSocial(provider);
+    const { error } = await signInWithProvider(provider);
+    setSocial(null);
+    // Com sessão válida o layout raiz troca para as abas sozinho.
+    if (error) notifyError("Não foi possível entrar", error);
+  };
+
   const handleForgotPassword = async () => {
     if (!email) {
       notifyWarning("Digite seu e-mail primeiro.");
@@ -108,6 +124,19 @@ export default function LoginScreen() {
           value={mode}
           onChange={setMode}
         />
+
+        <View style={{ gap: 10 }}>
+          <SocialButton provider="google" label={mode === "login" ? "Entrar com Google" : "Criar conta com Google"} loading={social === "google"} disabled={loading || social !== null} onPress={() => void handleSocial("google")} />
+          <SocialButton provider="apple" label={mode === "login" ? "Entrar com Apple" : "Criar conta com Apple"} loading={social === "apple"} disabled={loading || social !== null} onPress={() => void handleSocial("apple")} />
+        </View>
+
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+          <Txt variant="caption" muted>
+            ou use seu e-mail
+          </Txt>
+          <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
+        </View>
 
         {mode === "signup" && <Input label="Nome" placeholder="Seu nome" value={name} onChangeText={setName} autoComplete="name" />}
         <Input
@@ -159,5 +188,60 @@ export default function LoginScreen() {
         )}
       </Glass>
     </Screen>
+  );
+}
+
+// Botão grande de login social em vidro colorido (GlassView no iOS 26, vidro imitado no Android e na web):
+// Google em vidro azul, com o "G" colorido num disco branco; Apple em vidro prateado.
+function SocialButton({ provider, label, loading, disabled, onPress }: { provider: OAuthProvider; label: string; loading: boolean; disabled: boolean; onPress: () => void }) {
+  const google = provider === "google";
+  const ink = google ? "#ffffff" : "#111111";
+  return (
+    <Glass
+      tint={google ? "#4285F4" : "#ffffff"}
+      interactive
+      refract
+      style={{ height: 54, borderRadius: 16, overflow: "hidden", opacity: disabled && !loading ? 0.6 : 1 }}
+    >
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 12,
+          transform: [{ scale: pressed ? 0.98 : 1 }],
+        })}
+      >
+        {loading ? (
+          <ActivityIndicator size="small" color={ink} />
+        ) : google ? (
+          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: "#ffffff", alignItems: "center", justifyContent: "center" }}>
+            <GoogleG size={19} />
+          </View>
+        ) : (
+          <Ionicons name="logo-apple" size={24} color={ink} />
+        )}
+        <Txt style={{ fontSize: 16, fontWeight: "700" }} color={ink}>
+          {label}
+        </Txt>
+      </Pressable>
+    </Glass>
+  );
+}
+
+// "G" oficial do Google nas quatro cores.
+function GoogleG({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 48 48">
+      <Path fill="#4285F4" d="M45.12 24.5c0-1.56-.14-3.06-.4-4.5H24v8.51h11.84c-.51 2.75-2.06 5.08-4.39 6.64v5.52h7.11c4.16-3.83 6.56-9.47 6.56-16.17z" />
+      <Path fill="#34A853" d="M24 46c5.94 0 10.92-1.97 14.56-5.33l-7.11-5.52c-1.97 1.32-4.49 2.1-7.45 2.1-5.73 0-10.58-3.87-12.31-9.07H4.34v5.7C7.96 41.07 15.4 46 24 46z" />
+      <Path fill="#FBBC05" d="M11.69 28.18C11.25 26.86 11 25.45 11 24s.25-2.86.69-4.18v-5.7H4.34C2.85 17.09 2 20.45 2 24c0 3.55.85 6.91 2.34 9.88l7.35-5.7z" />
+      <Path fill="#EA4335" d="M24 10.75c3.23 0 6.13 1.11 8.41 3.29l6.31-6.31C34.91 4.18 29.93 2 24 2 15.4 2 7.96 6.93 4.34 14.12l7.35 5.7c1.73-5.2 6.58-9.07 12.31-9.07z" />
+    </Svg>
   );
 }
