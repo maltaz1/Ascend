@@ -7,9 +7,8 @@
 //
 // Requires a valid session: the caller can only delete THEIR own
 // account (verified server-side against the JWT sub claim).
-// An optional "password" in the body triggers re-authentication
-// before deletion (recommended UI flow), preventing accidental or
-// hijacked-session deletions.
+// Re-authentication is mandatory: password for password accounts, a
+// login within the last 10 minutes for social-only accounts.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -83,15 +82,40 @@ Deno.serve(async (req) => {
   const userId = user.id;
   const body = (await req.json().catch(() => ({}))) as DeleteRequest;
 
-  // Optional re-authentication with password before deletion.
-  if (body.password) {
-    const { error: signInError } = await supabase.auth.signInWithPassword({
+  // Reautenticação obrigatória antes de apagar (ação irreversível).
+  //  - Conta com senha: a senha é exigida e conferida.
+  //  - Conta só com login social (Google): não há senha; exige que o login tenha
+  //    acontecido nos últimos 10 minutos. Sessão antiga/roubada não consegue apagar.
+  const providers: string[] = (user.app_metadata?.providers as string[] | undefined) ??
+    (user.app_metadata?.provider ? [user.app_metadata.provider as string] : []);
+  const hasPassword = providers.includes("email");
+
+  if (hasPassword) {
+    if (!body.password) {
+      return new Response(
+        JSON.stringify({ error: "Password required; account not deleted" }),
+        { status: 403, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    // Cliente separado para não misturar a sessão do usuário com a service role.
+    const verifier = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: signInError } = await verifier.auth.signInWithPassword({
       email: user.email!,
       password: body.password,
     });
     if (signInError) {
       return new Response(
         JSON.stringify({ error: "Re-authentication failed; account not deleted" }),
+        { status: 403, headers: { "Content-Type": "application/json" } },
+      );
+    }
+  } else {
+    const lastSignIn = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) : 0;
+    if (!lastSignIn || Date.now() - lastSignIn > 10 * 60 * 1000) {
+      return new Response(
+        JSON.stringify({ error: "Recent login required; account not deleted" }),
         { status: 403, headers: { "Content-Type": "application/json" } },
       );
     }

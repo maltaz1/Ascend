@@ -5,7 +5,7 @@ import { clearReminders } from "./reminders";
 // "delete-account" do Supabase confere a senha antes de apagar a conta.
 export async function deleteAccount(password: string): Promise<{ error?: string }> {
   const { error } = await supabase.functions.invoke("delete-account", {
-    body: { password: password.trim() },
+    body: password.trim() ? { password: password.trim() } : {},
   });
 
   if (error) {
@@ -14,6 +14,10 @@ export async function deleteAccount(password: string): Promise<{ error?: string 
       const body = await (error as { context?: Response }).context?.json();
       if (body?.error === "Re-authentication failed; account not deleted") {
         message = "Senha incorreta. A conta não foi excluída.";
+      } else if (body?.error === "Password required; account not deleted") {
+        message = "Digite sua senha para excluir a conta.";
+      } else if (body?.error === "Recent login required; account not deleted") {
+        message = "Por segurança, saia e entre de novo com o Google e tente excluir em até 10 minutos.";
       }
     } catch {
       // resposta sem JSON

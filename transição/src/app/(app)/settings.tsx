@@ -65,6 +65,8 @@ export default function SettingsScreen() {
   const [reason, setReason] = useState("");
   const [showDelete, setShowDelete] = useState(false);
   const [password, setPassword] = useState("");
+  // Conta só com login social (Google) não tem senha: a exclusão exige um login recente.
+  const hasPassword = ((user?.app_metadata?.providers as string[] | undefined) ?? [user?.app_metadata?.provider as string]).includes("email");
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -250,7 +252,7 @@ export default function SettingsScreen() {
   };
 
   const confirmDelete = async () => {
-    if (!password.trim()) {
+    if (hasPassword && !password.trim()) {
       notifyError("Confirme sua senha antes de excluir a conta.");
       return;
     }
@@ -516,9 +518,15 @@ export default function SettingsScreen() {
       </Sheet>
 
       <Sheet visible={showDelete} onClose={() => setShowDelete(false)} title="Excluir conta">
-        <Txt muted>Confirme sua senha antes de excluir.</Txt>
-        <Input value={password} onChangeText={setPassword} placeholder="Sua senha" secureTextEntry autoComplete="current-password" />
-        <Button label="Confirmar exclusão" variant="danger" onPress={confirmDelete} loading={busy} disabled={!password.trim()} />
+        <Txt muted>
+          {hasPassword
+            ? "Confirme sua senha antes de excluir."
+            : "Por segurança, só dá para excluir a conta logo depois de entrar. Se você entrou há mais de 10 minutos, saia e entre de novo com o Google antes de confirmar."}
+        </Txt>
+        {hasPassword && (
+          <Input value={password} onChangeText={setPassword} placeholder="Sua senha" secureTextEntry autoComplete="current-password" />
+        )}
+        <Button label="Confirmar exclusão" variant="danger" onPress={confirmDelete} loading={busy} disabled={hasPassword && !password.trim()} />
         <Button
           label="Cancelar"
           variant="ghost"
