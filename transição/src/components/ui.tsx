@@ -733,9 +733,13 @@ export function Input({
   label,
   boxed,
   icon,
+  blockAutofill,
   ...props
-}: TextInputProps & { label?: string; boxed?: boolean; icon?: IconName }) {
+}: TextInputProps & { label?: string; boxed?: boolean; icon?: IconName; blockAutofill?: boolean }) {
   const theme = useTheme();
+  // Web: o navegador preenche e-mail/senha salvos assim que a página abre. Com blockAutofill o
+  // campo fica somente leitura até a pessoa tocar nele, e o navegador não preenche antes disso.
+  const [armed, setArmed] = useState(!(blockAutofill && Platform.OS === "web"));
   // Em foco, só a linha/borda fica roxa (.ledger-input:focus do web).
   const [focused, setFocused] = useState(false);
   const lineColor = focused ? theme.primary : theme.border;
@@ -760,7 +764,9 @@ export function Input({
       <TextInput
         placeholderTextColor={theme.inkMuted}
         {...props}
+        readOnly={armed ? props.readOnly : true}
         onFocus={e => {
+          setArmed(true);
           setFocused(true);
           props.onFocus?.(e);
         }}

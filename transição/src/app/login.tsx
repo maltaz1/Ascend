@@ -78,6 +78,9 @@ export default function LoginScreen() {
       notifyWarning("Você precisa aceitar os Termos de Uso e a Política de Privacidade para criar uma conta.");
       return;
     }
+    // Entrar com o Google não usa o formulário: limpa o que o navegador possa ter preenchido.
+    setEmail("");
+    setPassword("");
     setSocial(provider);
     const { error } = await signInWithProvider(provider);
     setSocial(null);
@@ -136,8 +139,9 @@ export default function LoginScreen() {
           <View style={{ flex: 1, height: 1, backgroundColor: theme.border }} />
         </View>
 
-        {mode === "signup" && <Input label="Nome" placeholder="Seu nome" value={name} onChangeText={setName} autoComplete="name" />}
+        {mode === "signup" && <Input blockAutofill label="Nome" placeholder="Seu nome" value={name} onChangeText={setName} autoComplete="name" />}
         <Input
+          blockAutofill
           label="E-mail"
           placeholder="seu@email.com"
           value={email}
@@ -147,6 +151,7 @@ export default function LoginScreen() {
           keyboardType="email-address"
         />
         <Input
+          blockAutofill
           label="Senha"
           placeholder="••••••••"
           value={password}
