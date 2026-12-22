@@ -14,6 +14,7 @@ import {
   getGymStats,
   getLastExercisePerformance,
   getWorkoutSessions,
+  updateCatalogExercise,
   updateWorkout,
 } from "@/store/workouts.store";
 import { getTodayString } from "@/lib/store";
@@ -79,6 +80,7 @@ function Academy() {
   const [showNewWorkout, setShowNewWorkout] = useState(false);
   const [showNewExercise, setShowNewExercise] = useState(false);
   const [showNewCatalog, setShowNewCatalog] = useState(false);
+  const [catalogToEdit, setCatalogToEdit] = useState<ReturnType<typeof getCatalogExercises>[number] | null>(null);
   const [exerciseToEdit, setExerciseToEdit] = useState<Exercise | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [historyFilter, setHistoryFilter] = useState<"7" | "30" | "90">("30");
@@ -197,6 +199,9 @@ function Academy() {
                       </Txt>
                     ) : null}
                   </View>
+                  <Pressable onPress={() => setCatalogToEdit(ex)} hitSlop={8} accessibilityLabel={`Editar ${ex.name}`} style={{ marginRight: 14 }}>
+                    <Ionicons name="create-outline" size={16} color={theme.inkMuted} />
+                  </Pressable>
                   <Pressable onPress={() => void deleteCatalogExercise(ex.id)} hitSlop={8} accessibilityLabel={`Excluir ${ex.name}`}>
                     <Ionicons name="trash-outline" size={16} color={theme.danger} />
                   </Pressable>
@@ -308,6 +313,7 @@ function Academy() {
       <NewExerciseSheet visible={showNewExercise} onClose={() => setShowNewExercise(false)} workout={selected} />
       <EditExerciseSheet exercise={exerciseToEdit} onChange={setExerciseToEdit} workout={selected} />
       <NewCatalogSheet visible={showNewCatalog} onClose={() => setShowNewCatalog(false)} />
+      <EditCatalogSheet exercise={catalogToEdit} onClose={() => setCatalogToEdit(null)} />
     </Screen>
   );
 }
@@ -612,6 +618,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
     return () => clearInterval(id);
   }, []);
   const minutes = Math.round((now - session.startTime) / 60000);
+  const [swapIdx, setSwapIdx] = useState<number | null>(null);
 
   const updateExercise = (exIdx: number, sets: LiveExercise["sets"]) =>
     setSession({ ...session, exercises: session.exercises.map((ex, i) => (i === exIdx ? { ...ex, sets } : ex)) });
@@ -665,6 +672,16 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
                 </Txt>
               </View>
               {lastSets.length > 0 ? <Stamp label={`Último: ${lastSets[0]?.weight}kg`} tone="violet" /> : null}
+              <Pressable
+                onPress={() => setSwapIdx(exIdx)}
+                accessibilityLabel={`Trocar ${exercise.name}`}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: theme.border }}
+              >
+                <Ionicons name="swap-horizontal" size={15} color={theme.inkMuted} />
+                <Txt variant="label" color={theme.inkMuted}>
+                  Trocar
+                </Txt>
+              </Pressable>
             </View>
 
             {lastSets.length > 0 ? (
@@ -733,6 +750,11 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
         );
       })}
       <Button label={`Finalizar Treino (+${XP_PER_WORKOUT} XP)`} icon="checkmark-done" onPress={finish} loading={saving} />
+      <SwapExerciseSheet
+        exercise={swapIdx !== null ? session.exercises[swapIdx] ?? null : null}
+        onClose={() => setSwapIdx(null)}
+        onSwap={name => swapIdx !== null && setSession({ ...session, exercises: session.exercises.map((ex, i) => (i === swapIdx ? { ...ex, name } : ex)) })}
+      />
     </Screen>
   );
 }
@@ -999,4 +1021,62 @@ function NewCatalogSheet({ visible, onClose }: { visible: boolean; onClose: () =
     </Sheet>
   );
 
+}
+
+function EditCatalogSheet({ exercise, onClose }: { exercise: ReturnType<typeof getCatalogExercises>[number] | null; onClose: () => void }) {
+  const [name, setName] = useState("");
+  const [muscle, setMuscle] = useState("");
+  const [loadedId, setLoadedId] = useState<string | null>(null);
+  if (exercise && exercise.id !== loadedId) {
+    setLoadedId(exercise.id);
+    setName(exercise.name);
+    setMuscle(exercise.targetMuscleGroup ?? "");
+  }
+  const save = async () => {
+    if (!exercise || !name.trim()) return;
+    const ok = await updateCatalogExercise(exercise.id, { name, targetMuscleGroup: muscle });
+    if (!ok) {
+      notifyError("Exercício não salvo", "Tente de novo.");
+      return;
+    }
+    setLoadedId(null);
+    onClose();
+  };
+  return (
+    <Sheet
+      visible={!!exercise}
+      onClose={() => {
+        setLoadedId(null);
+        onClose();
+      }}
+      title="Editar Exercício"
+    >
+      <Input label="Nome do Exercício" value={name} onChangeText={setName} />
+      <Input label="Grupo Muscular" placeholder="Ex: Peito" value={muscle} onChangeText={setMuscle} />
+      <Button label="Salvar Alterações" onPress={save} disabled={!name.trim()} />
+    </Sheet>
+  );
+}
+
+// Trocar o exercício durante o treino (máquina ocupada, lesão...). Mantém as séries já preenchidas.
+function SwapExerciseSheet({ exercise, onClose, onSwap }: { exercise: LiveExercise | null; onClose: () => void; onSwap: (name: string) => void }) {
+  return (
+    <Sheet visible={!!exercise} onClose={onClose} title="Trocar exercício">
+      {exercise ? (
+        <>
+          <Txt variant="caption" muted>
+            Trocando: {exercise.name}. As séries que você já preencheu ficam.
+          </Txt>
+          <ExercisePicker
+            selectedLabel={null}
+            onSelect={ex => {
+              onSwap(ex.name);
+              onClose();
+            }}
+            onClear={() => {}}
+          />
+        </>
+      ) : null}
+    </Sheet>
+  );
 }

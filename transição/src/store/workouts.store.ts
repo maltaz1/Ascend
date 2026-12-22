@@ -89,6 +89,39 @@ export async function deleteCatalogExercise(id: string): Promise<void> {
   })();
 }
 
+// Edita nome e grupo muscular de um exercício criado pelo usuário (os padrão não mudam).
+// As fichas que usam esse exercício também ganham o nome novo.
+export async function updateCatalogExercise(id: string, patch: { name: string; targetMuscleGroup?: string }): Promise<boolean> {
+  if (isDefaultExercise(id)) return false;
+  const name = patch.name.trim();
+  if (!name) return false;
+  const index = _data.exerciseCatalog.findIndex(item => item.id === id);
+  if (index === -1) return false;
+
+  const previous = _data.exerciseCatalog[index];
+  const targetMuscleGroup = patch.targetMuscleGroup?.trim() || undefined;
+  _data.exerciseCatalog[index] = { ...previous, name, targetMuscleGroup };
+  notify();
+  persistState();
+
+  const { error } = await supabase.from("exercise_catalog").update({ name, target_muscle_group: targetMuscleGroup ?? null }).eq("id", id);
+  if (error) {
+    console.error("Erro ao editar exercício do catálogo:", error);
+    const current = _data.exerciseCatalog.findIndex(item => item.id === id);
+    if (current !== -1) _data.exerciseCatalog[current] = previous;
+    notify();
+    persistState();
+    return false;
+  }
+
+  for (const workout of _data.workouts) {
+    if ((workout.exercises || []).some(ex => ex.catalogExerciseId === id)) {
+      void updateWorkout(workout.id, { exercises: workout.exercises.map(ex => (ex.catalogExerciseId === id ? { ...ex, name } : ex)) });
+    }
+  }
+  return true;
+}
+
 export function getCatalogExercises(): CatalogExercise[] {
   return [...DEFAULT_EXERCISE_CATALOG, ..._data.exerciseCatalog].sort((a, b) =>
     a.name.localeCompare(b.name, "pt-BR")
