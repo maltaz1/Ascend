@@ -68,6 +68,9 @@ export function TimeField({ value, onChange, label = "Horário (opcional)" }: { 
     setDraft(parsed ?? value ?? "");
   };
 
+  const draftDigits = draft.replace(/\D/g, "");
+  const invalidDraft = draftDigits.length === 4 && !parseDigits(draftDigits);
+
   return (
     <View style={{ gap: 10 }}>
       <Marginalia>{label}</Marginalia>
@@ -121,6 +124,11 @@ export function TimeField({ value, onChange, label = "Horário (opcional)" }: { 
           </>
         ) : null}
       </View>
+      {invalidDraft ? (
+        <Txt variant="caption" color={theme.danger}>
+          Horário inválido. Use de 00:00 a 23:59.
+        </Txt>
+      ) : null}
     </View>
   );
 }

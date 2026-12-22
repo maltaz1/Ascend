@@ -131,8 +131,8 @@ function WeekSummary({ stats, week, last }: { stats: AttrStat[]; week: Week; las
 
       <View style={{ flexDirection: "row", gap: 10 }}>
         <SummaryStat icon="sparkles-outline" color={theme.primaryInk} value={`${week.xp}`} label="XP de atributo" />
-        <SummaryStat icon="checkmark-circle-outline" color={theme.success} value={`${week.tasks}`} label="tarefas feitas" />
-        <SummaryStat icon="flame-outline" color={theme.accent} value={`${week.habits}`} label="hábitos marcados" />
+        <SummaryStat icon="checkmark-circle-outline" color={theme.success} value={`${week.tasks}`} label={week.tasks === 1 ? "tarefa feita" : "tarefas feitas"} />
+        <SummaryStat icon="flame-outline" color={theme.accent} value={`${week.habits}`} label={week.habits === 1 ? "hábito marcado" : "hábitos marcados"} />
       </View>
 
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, height: 86 }}>

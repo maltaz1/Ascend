@@ -363,7 +363,9 @@ function AppointmentSheet({
   const [color, setColor] = useState<string>(APPOINTMENT_COLORS[0].value);
   const [saving, setSaving] = useState(false);
 
-  const format = /^\d{2}:\d{2}$/.test(startTime) && /^\d{2}:\d{2}$/.test(endTime);
+  // HH:MM com hora 00-23 e minuto 00-59 (antes aceitava "25:99").
+  const validHour = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+  const format = validHour(startTime) && validHour(endTime);
   const valid = format && endTime > startTime;
 
   const save = async () => {
@@ -411,7 +413,7 @@ function AppointmentSheet({
       </View>
       {!valid && (
         <Txt variant="caption" color={theme.danger}>
-          {format ? "Hora de término deve ser após a hora de início" : "Use o formato HH:MM"}
+          {format ? "Hora de término deve ser após a hora de início" : "Use o formato HH:MM, de 00:00 a 23:59"}
         </Txt>
       )}
       <Input label="Descrição" value={description} onChangeText={setDescription} placeholder="Adicione detalhes sobre o compromisso..." multiline />
