@@ -37,7 +37,7 @@ const dark = {
   shadow: "rgba(0, 0, 0, 0.32)", // --ledger-paper-shadow
   glowTop: "rgba(139, 92, 246, 0.13)",
   glowBottom: "rgba(196, 181, 253, 0.06)",
-  overlay: "rgba(0, 0, 0, 0.55)",
+  overlay: "rgba(8, 6, 16, 0.5)",
 };
 
 const light: typeof dark = {
@@ -66,7 +66,7 @@ const light: typeof dark = {
   shadow: "rgba(28, 25, 23, 0.18)",
   glowTop: "rgba(139, 92, 246, 0.10)",
   glowBottom: "rgba(139, 92, 246, 0.05)",
-  overlay: "rgba(28, 25, 23, 0.45)",
+  overlay: "rgba(28, 25, 23, 0.35)",
 };
 
 export type Theme = typeof dark;

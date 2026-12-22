@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Animated, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
+import type { ReactNode } from "react";
 import { Alert } from "@/lib/alert";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -374,40 +375,196 @@ function WorkoutDetails({
       <DayPicker value={days} onToggle={toggleDay} />
 
       <Txt variant="bodyStrong">Exercícios ({workout.exercises?.length || 0})</Txt>
-      {(workout.exercises || []).map(ex => {
-        const muscle = ex.catalogExerciseId ? catalog.find(c => c.id === ex.catalogExerciseId)?.targetMuscleGroup : undefined;
-        const open = expanded.has(ex.id);
-        return (
-          <View key={ex.id} style={{ backgroundColor: theme.raised, borderRadius: 10, overflow: "hidden" }}>
-            <Pressable onPress={() => onToggleExpand(ex.id)} style={{ flexDirection: "row", alignItems: "center", padding: 12, gap: 8 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                  <Txt variant="bodyStrong">{ex.name}</Txt>
-                  {muscle ? <Stamp label={muscle} tone="violet" /> : null}
+      <ReorderList
+        items={workout.exercises || []}
+        onReorder={next => void updateWorkout(workout.id, { exercises: next })}
+        renderItem={(ex, handle) => {
+          const muscle = ex.catalogExerciseId ? catalog.find(c => c.id === ex.catalogExerciseId)?.targetMuscleGroup : undefined;
+          const open = expanded.has(ex.id);
+          return (
+            <View style={{ backgroundColor: theme.raised, borderRadius: 10, overflow: "hidden" }}>
+              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 4 }}>
+              {handle}
+              <Pressable onPress={() => onToggleExpand(ex.id)} style={{ flex: 1, flexDirection: "row", alignItems: "center", padding: 12, paddingLeft: 4, gap: 8 }}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                    <Txt variant="bodyStrong">{ex.name}</Txt>
+                    {muscle ? <Stamp label={muscle} tone="violet" /> : null}
+                  </View>
+                  <Txt variant="caption" muted>
+                    {ex.series}x {ex.repMin}-{ex.repMax}
+                  </Txt>
                 </View>
-                <Txt variant="caption" muted>
-                  {ex.series}x {ex.repMin}-{ex.repMax}
-                </Txt>
-              </View>
-              <Pressable onPress={() => onEditExercise(ex)} hitSlop={6} accessibilityLabel={`Editar ${ex.name}`} style={{ padding: 4 }}>
-                <Ionicons name="create-outline" size={16} color={theme.inkMuted} />
+                <Pressable onPress={() => onEditExercise(ex)} hitSlop={6} accessibilityLabel={`Editar ${ex.name}`} style={{ padding: 4 }}>
+                  <Ionicons name="create-outline" size={16} color={theme.inkMuted} />
+                </Pressable>
+                <Pressable onPress={() => deleteExercise(ex.id)} hitSlop={6} accessibilityLabel={`Remover ${ex.name}`} style={{ padding: 4 }}>
+                  <Ionicons name="trash-outline" size={16} color={theme.danger} />
+                </Pressable>
               </Pressable>
-              <Pressable onPress={() => deleteExercise(ex.id)} hitSlop={6} accessibilityLabel={`Remover ${ex.name}`} style={{ padding: 4 }}>
-                <Ionicons name="trash-outline" size={16} color={theme.danger} />
-              </Pressable>
-            </Pressable>
-            {open ? (
-              <View style={{ flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: theme.border }}>
-                <SessionStat label="Séries" value={String(ex.series)} color={theme.ink} />
-                <SessionStat label="Reps" value={`${ex.repMin}-${ex.repMax}`} color={theme.ink} />
-                <SessionStat label="Descanso" value={`${ex.restSeconds}s`} color={theme.ink} />
               </View>
-            ) : null}
-          </View>
-        );
-      })}
+              {open ? (
+                <View style={{ flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: theme.border }}>
+                  <SessionStat label="Séries" value={String(ex.series)} color={theme.ink} />
+                  <SessionStat label="Reps" value={`${ex.repMin}-${ex.repMax}`} color={theme.ink} />
+                  <SessionStat label="Descanso" value={`${ex.restSeconds}s`} color={theme.ink} />
+                </View>
+              ) : null}
+            </View>
+          );
+        }}
+      />
       <Button label="Adicionar Exercício" variant="ghost" icon="add" compact onPress={onAddExercise} />
     </Card>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Lista reordenável por arraste (PanResponder, sem libs): alça em cada linha
+// ---------------------------------------------------------------------------
+
+const ROW_GAP = 8;
+
+function ReorderList({ items, renderItem, onReorder }: { items: Exercise[]; renderItem: (item: Exercise, handle: ReactNode) => ReactNode; onReorder: (next: Exercise[]) => void }) {
+  const heights = useRef<Record<string, number>>({});
+  const [drag, setDrag] = useState<{ id: string; from: number; to: number } | null>(null);
+  const dy = useRef(new Animated.Value(0)).current;
+  const state = useRef({ items, onReorder, drag });
+  state.current = { items, onReorder, drag };
+  const live = useRef<{ id: string; from: number; to: number } | null>(null);
+
+  const h = (id: string) => (heights.current[id] ?? 56) + ROW_GAP;
+
+  const start = (id: string) => {
+    const from = state.current.items.findIndex(i => i.id === id);
+    if (from < 0) return;
+    live.current = { id, from, to: from };
+    dy.setValue(0);
+    setDrag(live.current);
+  };
+  const move = (delta: number) => {
+    const d = live.current;
+    if (!d) return;
+    const list = state.current.items;
+    dy.setValue(delta);
+    let top = 0;
+    for (let i = 0; i < d.from; i++) top += h(list[i].id);
+    const center = top + delta + h(d.id) / 2;
+    let acc = 0;
+    let to = list.length - 1;
+    for (let i = 0; i < list.length; i++) {
+      acc += h(list[i].id);
+      if (center < acc) {
+        to = i;
+        break;
+      }
+    }
+    if (to !== d.to) {
+      live.current = { ...d, to };
+      setDrag(live.current);
+    }
+  };
+  const end = (commit: boolean) => {
+    const d = live.current;
+    live.current = null;
+    setDrag(null);
+    dy.setValue(0);
+    if (!d || !commit || d.from === d.to) return;
+    const next = [...state.current.items];
+    const [moved] = next.splice(d.from, 1);
+    next.splice(d.to, 0, moved);
+    state.current.onReorder(next);
+  };
+  const step = (id: string, dir: -1 | 1) => {
+    const list = state.current.items;
+    const from = list.findIndex(i => i.id === id);
+    const to = from + dir;
+    if (from < 0 || to < 0 || to >= list.length) return;
+    const next = [...list];
+    [next[from], next[to]] = [next[to], next[from]];
+    state.current.onReorder(next);
+  };
+  const ctx = useRef({ start, move, end, step });
+  ctx.current = { start, move, end, step };
+
+  return (
+    <View>
+      {items.map((item, index) => {
+        let shift = 0;
+        if (drag && drag.id !== item.id) {
+          const own = h(drag.id);
+          if (drag.from < drag.to && index > drag.from && index <= drag.to) shift = -own;
+          if (drag.from > drag.to && index >= drag.to && index < drag.from) shift = own;
+        }
+        const dragging = drag?.id === item.id;
+        return (
+          <Animated.View
+            key={item.id}
+            onLayout={e => {
+              heights.current[item.id] = e.nativeEvent.layout.height;
+            }}
+            style={{
+              marginBottom: ROW_GAP,
+              zIndex: dragging ? 10 : 0,
+              elevation: dragging ? 6 : 0,
+              opacity: dragging ? 0.95 : 1,
+              transform: [{ translateY: dragging ? dy : shift }],
+              ...(dragging ? { shadowColor: "#000", shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: { width: 0, height: 4 } } : null),
+            }}
+          >
+            {renderItem(item, <DragHandle name={item.name} id={item.id} ctx={ctx} index={index} count={items.length} />)}
+          </Animated.View>
+        );
+      })}
+    </View>
+  );
+}
+
+function DragHandle({ name, id, ctx, index, count }: { name: string; id: string; ctx: { current: { start: (id: string) => void; move: (d: number) => void; end: (commit: boolean) => void; step: (id: string, dir: -1 | 1) => void } }; index: number; count: number }) {
+  const theme = useTheme();
+  const responder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderTerminationRequest: () => false,
+      onShouldBlockNativeResponder: () => true,
+      onPanResponderGrant: () => ctx.current.start(id),
+      onPanResponderMove: (_e, g) => ctx.current.move(g.dy),
+      onPanResponderRelease: () => ctx.current.end(true),
+      onPanResponderTerminate: () => ctx.current.end(false),
+    }),
+  ).current;
+  const webStyle = Platform.OS === "web" ? ({ touchAction: "none", cursor: "grab", userSelect: "none" } as object) : null;
+  const webKeys =
+    Platform.OS === "web"
+      ? ({
+          tabIndex: 0,
+          onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+            if (e.key === "ArrowUp") (e.preventDefault(), ctx.current.step(id, -1));
+            if (e.key === "ArrowDown") (e.preventDefault(), ctx.current.step(id, 1));
+          },
+        } as object)
+      : null;
+  return (
+    <View
+      {...responder.panHandlers}
+      {...webKeys}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={`Reordenar ${name}`}
+      accessibilityHint={`Posição ${index + 1} de ${count}`}
+      accessibilityActions={[
+        { name: "decrement", label: "Mover para cima" },
+        { name: "increment", label: "Mover para baixo" },
+      ]}
+      onAccessibilityAction={e => {
+        if (e.nativeEvent.actionName === "decrement") ctx.current.step(id, -1);
+        if (e.nativeEvent.actionName === "increment") ctx.current.step(id, 1);
+      }}
+      style={[{ paddingHorizontal: 8, paddingVertical: 8, alignSelf: "stretch", justifyContent: "center" }, webStyle]}
+    >
+      <Ionicons name="reorder-two" size={20} color={theme.inkMuted} />
+    </View>
   );
 }
 
@@ -642,11 +799,20 @@ function NumberFields({
 
 const EMPTY_EXERCISE = { series: 3, repMin: 8, repMax: 12, restSeconds: 60 };
 
-function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onClose: () => void; workout: Workout | null }) {
+type CatalogItem = ReturnType<typeof getCatalogExercises>[number];
+
+// Banco de exercícios: busca + lista agrupada + "+ Criar Novo". Usado ao adicionar e ao editar.
+function ExercisePicker({
+  selectedLabel,
+  onSelect,
+  onClear,
+}: {
+  selectedLabel: string | null; // texto do exercício escolhido (null = mostra a busca)
+  onSelect: (exercise: CatalogItem) => void;
+  onClear: () => void;
+}) {
   const theme = useTheme();
   const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState("");
-  const [values, setValues] = useState(EMPTY_EXERCISE);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newMuscle, setNewMuscle] = useState("");
@@ -658,37 +824,21 @@ function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onC
     { label: "Exercícios padrão", items: filtered.filter(e => e.isBuiltIn) },
     { label: "Meus exercícios", items: filtered.filter(e => !e.isBuiltIn) },
   ].filter(g => g.items.length > 0);
-  const selected = catalog.find(c => c.id === selectedId);
-
-  const close = () => {
-    setSearch("");
-    setCreating(false);
-    onClose();
-  };
 
   const createCatalog = async () => {
     if (!newName.trim()) return;
     const created = await addCatalogExercise({ name: newName, targetMuscleGroup: newMuscle });
     if (created) {
-      setSelectedId(created.id);
       setSearch("");
+      onSelect(created);
     }
     setNewName("");
     setNewMuscle("");
     setCreating(false);
   };
 
-  const add = () => {
-    if (!selected || !workout) return;
-    const exercise: Exercise = { ...values, id: generateId(), name: selected.name, catalogExerciseId: selected.id };
-    void updateWorkout(workout.id, { exercises: [...(workout.exercises || []), exercise] });
-    setValues(EMPTY_EXERCISE);
-    setSelectedId("");
-    close();
-  };
-
   return (
-    <Sheet visible={visible} onClose={close} title="Novo Exercício">
+    <>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
         <Marginalia>Exercício do Catálogo</Marginalia>
         <Pressable onPress={() => setCreating(v => !v)}>
@@ -704,26 +854,21 @@ function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onC
         </Card>
       ) : null}
 
-      {selected ? (
-        <Pressable onPress={() => setSelectedId("")} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.primary, backgroundColor: theme.primarySoft }}>
+      {selectedLabel ? (
+        <Pressable
+          onPress={onClear}
+          accessibilityLabel={`Trocar exercício (${selectedLabel})`}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 12, borderRadius: 12, borderWidth: 1, borderColor: theme.primary, backgroundColor: theme.primarySoft }}
+        >
           <Ionicons name="checkmark-circle" size={18} color={theme.primary} />
           <Txt variant="bodyStrong" style={{ flex: 1 }}>
-            {selected.name} {selected.targetMuscleGroup ? `(${selected.targetMuscleGroup})` : ""}
+            {selectedLabel}
           </Txt>
           <Ionicons name="close" size={16} color={theme.inkMuted} />
         </Pressable>
       ) : (
         <>
-          <Input
-            icon="search"
-            placeholder="Pesquisar por nome ou grupo muscular..."
-            accessibilityLabel="Pesquisar exercício"
-            value={search}
-            onChangeText={t => {
-              setSearch(t);
-              setSelectedId("");
-            }}
-          />
+          <Input icon="search" placeholder="Pesquisar por nome ou grupo muscular..." accessibilityLabel="Pesquisar exercício" value={search} onChangeText={setSearch} />
           <View style={{ maxHeight: 260, borderWidth: 1, borderColor: theme.border, borderRadius: 12, overflow: "hidden" }}>
             <ScrollView nestedScrollEnabled>
               {groups.length === 0 ? (
@@ -740,8 +885,8 @@ function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onC
                       <Pressable
                         key={ex.id}
                         onPress={() => {
-                          setSelectedId(ex.id);
                           setSearch("");
+                          onSelect(ex);
                         }}
                         style={({ pressed }) => ({ paddingHorizontal: 12, paddingVertical: 10, backgroundColor: pressed ? theme.raised : "transparent" })}
                       >
@@ -762,7 +907,33 @@ function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onC
           ) : null}
         </>
       )}
+    </>
+  );
+}
 
+function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onClose: () => void; workout: Workout | null }) {
+  const [selectedId, setSelectedId] = useState("");
+  const [values, setValues] = useState(EMPTY_EXERCISE);
+
+  const catalog = getCatalogExercises();
+  const selected = catalog.find(c => c.id === selectedId);
+
+  const add = () => {
+    if (!selected || !workout) return;
+    const exercise: Exercise = { ...values, id: generateId(), name: selected.name, catalogExerciseId: selected.id };
+    void updateWorkout(workout.id, { exercises: [...(workout.exercises || []), exercise] });
+    setValues(EMPTY_EXERCISE);
+    setSelectedId("");
+    onClose();
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title="Novo Exercício">
+      <ExercisePicker
+        selectedLabel={selected ? `${selected.name}${selected.targetMuscleGroup ? ` (${selected.targetMuscleGroup})` : ""}` : null}
+        onSelect={ex => setSelectedId(ex.id)}
+        onClear={() => setSelectedId("")}
+      />
       <NumberFields values={values} onChange={patch => setValues(v => ({ ...v, ...patch }))} />
       <Button label="Adicionar à Ficha" onPress={add} disabled={!selected || !workout} />
     </Sheet>
@@ -770,16 +941,37 @@ function NewExerciseSheet({ visible, onClose, workout }: { visible: boolean; onC
 }
 
 function EditExerciseSheet({ exercise, onChange, workout }: { exercise: Exercise | null; onChange: (e: Exercise | null) => void; workout: Workout | null }) {
-  const save = () => {
-    if (!exercise || !workout) return;
-    void updateWorkout(workout.id, { exercises: (workout.exercises || []).map(ex => (ex.id === exercise.id ? exercise : ex)) });
+  const [picking, setPicking] = useState(false);
+  const exerciseId = exercise?.id;
+  useEffect(() => setPicking(false), [exerciseId]);
+
+  const catalog = getCatalogExercises();
+  const current = exercise
+    ? catalog.find(c => c.id === exercise.catalogExerciseId) ?? catalog.find(c => normalizeSearch(c.name) === normalizeSearch(exercise.name))
+    : undefined;
+
+  const close = () => {
+    setPicking(false);
     onChange(null);
   };
+  const save = () => {
+    if (!exercise || !workout) return;
+    const next: Exercise = { ...exercise, catalogExerciseId: exercise.catalogExerciseId ?? current?.id };
+    void updateWorkout(workout.id, { exercises: (workout.exercises || []).map(ex => (ex.id === next.id ? next : ex)) });
+    close();
+  };
   return (
-    <Sheet visible={!!exercise} onClose={() => onChange(null)} title="Editar Exercício">
+    <Sheet visible={!!exercise} onClose={close} title="Editar Exercício">
       {exercise ? (
         <>
-          <Input label="Nome do Exercício" value={exercise.name} onChangeText={name => onChange({ ...exercise, name })} />
+          <ExercisePicker
+            selectedLabel={picking ? null : `${exercise.name}${current?.targetMuscleGroup ? ` (${current.targetMuscleGroup})` : ""}`}
+            onSelect={ex => {
+              onChange({ ...exercise, name: ex.name, catalogExerciseId: ex.id });
+              setPicking(false);
+            }}
+            onClear={() => setPicking(true)}
+          />
           <NumberFields values={exercise} onChange={patch => onChange({ ...exercise, ...patch })} />
           <Button label="Salvar Alterações" onPress={save} />
         </>
@@ -787,6 +979,7 @@ function EditExerciseSheet({ exercise, onChange, workout }: { exercise: Exercise
     </Sheet>
   );
 }
+
 
 function NewCatalogSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const [name, setName] = useState("");
@@ -805,4 +998,5 @@ function NewCatalogSheet({ visible, onClose }: { visible: boolean; onClose: () =
       <Button label="Adicionar ao Catálogo" onPress={save} disabled={!name.trim()} />
     </Sheet>
   );
+
 }

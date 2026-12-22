@@ -1058,23 +1058,32 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <Pressable style={{ flex: 1, backgroundColor: theme.overlay }} onPress={onClose} />
+    <Modal visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={{ flex: 1, justifyContent: wide ? "center" : "flex-end", alignItems: wide ? "center" : "stretch", padding: wide ? 24 : 0 }}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <Pressable
+          accessibilityLabel="Fechar"
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: theme.overlay },
+            Platform.OS === "web" ? ({ backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" } as object) : null,
+          ]}
+          onPress={onClose}
+        />
         <View
           style={{
             backgroundColor: theme.surface,
-            borderTopLeftRadius: 32,
-            borderTopRightRadius: 32,
             borderWidth: 1,
-            borderBottomWidth: 0,
             borderColor: theme.border,
             maxHeight: "90%",
-            paddingBottom: insets.bottom + 16,
-            ...(wide ? { width: "100%", maxWidth: 640, alignSelf: "center", marginBottom: 28, borderBottomWidth: 1, borderRadius: 32 } : null),
+            ...(wide
+              ? { width: "100%", maxWidth: 560, borderRadius: 28, paddingBottom: 16 }
+              : { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderBottomWidth: 0, paddingBottom: insets.bottom + 16 }),
           }}
         >
-          <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: theme.inkMuted, opacity: 0.4, marginTop: 10 }} />
+          {wide ? null : <View style={{ alignSelf: "center", width: 40, height: 5, borderRadius: 3, backgroundColor: theme.inkMuted, opacity: 0.4, marginTop: 10 }} />}
           <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
             <Txt variant="display" style={{ flex: 1, fontSize: 24 }}>
               {title}
