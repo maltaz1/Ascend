@@ -5,7 +5,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { fonts, useTheme, withAlpha } from "@/theme";
 import {
-  ACTION_LABEL, ATTRS, LAYOUT, PARENTS, TREES, TYPE_LABEL, nodeBonus, nodeCount, nodeDone, nodeHasBoss, nodeProg, nodeState, nodeUnlocked, nodeXP,
+  ACTION_LABEL, ATTRS, LAYOUT, inkOf, PARENTS, TREES, TYPE_LABEL, nodeBonus, nodeCount, nodeDone, nodeHasBoss, nodeProg, nodeState, nodeUnlocked, nodeXP,
   qCurrent, qDone, qTotal, questXP, type Attr, type AttrId, type AttrStat, type Computed,
 } from "@/lib/attributes";
 import { Button, ProgressBar, Sheet, Txt } from "./ui";
@@ -56,7 +56,7 @@ export const Radar = memo(function Radar({ stats, onPick }: { stats: AttrStat[];
             <SvgText x={ox} y={ly - 2} textAnchor={anchor} fontSize={11} fontFamily={fonts.bodySemi} fill={theme.inkMuted}>
               {s.attr.name}
             </SvgText>
-            <SvgText x={ox} y={ly + 13} textAnchor={anchor} fontSize={12} fontFamily={fonts.display} fill={s.attr.ink}>
+            <SvgText x={ox} y={ly + 13} textAnchor={anchor} fontSize={12} fontFamily={fonts.display} fill={inkOf(s.attr, theme.mode)}>
               {`${s.share}%`}
             </SvgText>
           </G>
@@ -120,7 +120,7 @@ export const Hub = memo(function Hub({ comp, onPick }: { comp: Computed; onPick:
                 );
               return <Circle key={i} cx={x} cy={y} r={r} fill={theme.surfaceAlt} stroke={theme.inkMuted} strokeWidth={1} strokeDasharray="2 2.5" opacity={0.8} />;
             })}
-            <SvgText x={tip[0]} y={ly} textAnchor="middle" fontSize={11} fontFamily={fonts.display} fill={a.ink} letterSpacing={0.6}>
+            <SvgText x={tip[0]} y={ly} textAnchor="middle" fontSize={11} fontFamily={fonts.display} fill={inkOf(a, theme.mode)} letterSpacing={0.6}>
               {a.name.toUpperCase()}
             </SvgText>
             <SvgText x={tip[0]} y={ly + 12} textAnchor="middle" fontSize={10} fontFamily={fonts.bodySemi} fill={theme.inkMuted}>
@@ -161,7 +161,7 @@ export const BranchTree = memo(function BranchTree({ attr, comp, onPick }: { att
           const [x1, y1] = bpos(p), [x2, y2] = bpos(i);
           const on = nodeDone(comp, attr.id, p);
           return on ? (
-            <Line key={`${i}-${p}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={attr.ink} strokeWidth={1.8} />
+            <Line key={`${i}-${p}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={inkOf(attr, theme.mode)} strokeWidth={1.8} />
           ) : (
             <Line key={`${i}-${p}`} x1={x1} y1={y1} x2={x2} y2={y2} stroke={theme.inkMuted} strokeWidth={1.2} strokeDasharray="2 6" opacity={0.4} />
           );
@@ -191,8 +191,8 @@ export const BranchTree = memo(function BranchTree({ attr, comp, onPick }: { att
               <>
                 <Circle cx={x} cy={y} r={RR} fill="none" stroke={theme.track} strokeWidth={2} />
                 {prog > 0 ? <Circle cx={x} cy={y} r={RR} fill="none" stroke={attr.color} strokeWidth={3} strokeLinecap="round" strokeDasharray={`${C * prog} ${C}`} transform={`rotate(-90 ${x} ${y})`} /> : null}
-                <Path d={starPath(x, y, R)} fill={theme.bg} stroke={attr.ink} strokeWidth={2} strokeLinejoin="round" />
-                <Circle cx={x} cy={y} r={2.6} fill={attr.ink} />
+                <Path d={starPath(x, y, R)} fill={theme.bg} stroke={inkOf(attr, theme.mode)} strokeWidth={2} strokeLinejoin="round" />
+                <Circle cx={x} cy={y} r={2.6} fill={inkOf(attr, theme.mode)} />
               </>
             ) : (
               <Circle cx={x} cy={y} r={cap ? 6 : 3.6} fill={theme.inkMuted} opacity={0.55} />
@@ -209,14 +209,14 @@ export const BranchTree = memo(function BranchTree({ attr, comp, onPick }: { att
               const ok = qDone(q, comp.progress[attr.id][i][k]);
               const part = qCurrent(q, comp.progress[attr.id][i][k]) > 0;
               const fill = ok || part ? attr.color : "none";
-              const stroke = ok || part ? attr.ink : theme.inkMuted;
+              const stroke = ok || part ? inkOf(attr, theme.mode) : theme.inkMuted;
               const op = st === "locked" ? 0.45 : part && !ok ? 0.75 : 1;
               const cx = p0 + k * gap;
               if (q.type === "desafio") return <Rect key={k} x={cx - 3.4} y={py - 3.4} width={6.8} height={6.8} transform={`rotate(45 ${cx} ${py})`} fill={fill} stroke={stroke} strokeWidth={1.3} opacity={op} />;
               if (q.type === "sequencia" || q.type === "semanal") return <Circle key={k} cx={cx} cy={py} r={3.5} fill={fill} stroke={stroke} strokeWidth={1.5} strokeDasharray={fill === "none" ? "2 1.6" : undefined} opacity={op} />;
               return <Circle key={k} cx={cx} cy={py} r={3.1} fill={fill} stroke={stroke} strokeWidth={1.2} opacity={op} />;
             })}
-            <SvgText x={x} y={py + 15} textAnchor="middle" fontSize={9.5} fontFamily={fonts.displaySemi} fill={st === "done" ? attr.ink : theme.inkMuted} opacity={st === "locked" ? 0.6 : 1}>
+            <SvgText x={x} y={py + 15} textAnchor="middle" fontSize={9.5} fontFamily={fonts.displaySemi} fill={st === "done" ? inkOf(attr, theme.mode) : theme.inkMuted} opacity={st === "locked" ? 0.6 : 1}>
               {st === "done" ? `${nodeXP(attr.id, i)} XP ✓` : st === "active" ? `${cnt}/${tot} · ${nodeXP(attr.id, i)} XP` : `${nodeXP(attr.id, i)} XP`}
             </SvgText>
           </G>
@@ -243,9 +243,9 @@ export function NodeSheet({ attr, index, comp, onClose }: { attr: Attr; index: n
   return (
     <Sheet visible={visible} onClose={onClose} title={node.name}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <Ionicons name={(st === "locked" ? "lock-closed-outline" : attr.icon) as never} size={28} color={st === "locked" ? theme.inkMuted : attr.ink} />
+        <Ionicons name={(st === "locked" ? "lock-closed-outline" : attr.icon) as never} size={28} color={st === "locked" ? theme.inkMuted : inkOf(attr, theme.mode)} />
         <View style={{ flex: 1 }}>
-          <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={attr.ink}>
+          <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={inkOf(attr, theme.mode)}>
             {attr.name} · camada {LAYOUT[i][0] + 1}
           </Txt>
           <Txt variant="caption" muted>
@@ -367,12 +367,13 @@ export function NodeSheet({ attr, index, comp, onClose }: { attr: Attr; index: n
 
 // Legenda das bolinhas sob cada habilidade.
 export function TreeLegend({ attr }: { attr: Attr }) {
+  const theme = useTheme();
   const Item = ({ shape, label }: { shape: "dot" | "ring" | "dia"; label: string }) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
       {shape === "dia" ? (
         <View style={{ width: 8, height: 8, backgroundColor: attr.color, transform: [{ rotate: "45deg" }] }} />
       ) : (
-        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: shape === "dot" ? attr.color : "transparent", borderWidth: 1.5, borderColor: attr.ink, borderStyle: shape === "ring" ? "dashed" : "solid" }} />
+        <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: shape === "dot" ? attr.color : "transparent", borderWidth: 1.5, borderColor: inkOf(attr, theme.mode), borderStyle: shape === "ring" ? "dashed" : "solid" }} />
       )}
       <Txt variant="caption" muted>
         {label}

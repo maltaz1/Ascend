@@ -20,17 +20,18 @@ import { generateId } from "@/store/utils";
 import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
-import { Button, Card, Input, Marginalia, ProgressBar, ProgressRing, Screen, Segmented, Sheet, Txt } from "@/components/ui";
+import { Button, Card, HeroCard, Input, Marginalia, ProgressBar, Screen, Segmented, Sheet, Txt } from "@/components/ui";
+import { confirm } from "@/lib/confirm";
+import { useNewParam } from "@/hooks/useNewParam";
 import { longDate } from "@/components/rows";
 import { fonts, resolveColor, useTheme } from "@/theme";
-import { Glyph } from "@/components/Glyph";
 
 // Mesmos tipos de refeição de pages/Diet.tsx.
 const MEAL_TYPES = {
-  breakfast: { label: "Café da manhã", emoji: "🍳", color: "var(--accent)" },
-  lunch: { label: "Almoço", emoji: "🍽️", color: "#a78bfa" },
-  dinner: { label: "Jantar", emoji: "🌙", color: "var(--primary)" },
-  snack: { label: "Lanche", emoji: "🍎", color: "#c084fc" },
+  breakfast: { label: "Café da manhã", icon: "cafe-outline", color: "var(--accent)" },
+  lunch: { label: "Almoço", icon: "restaurant-outline", color: "#a78bfa" },
+  dinner: { label: "Jantar", icon: "moon-outline", color: "var(--primary)" },
+  snack: { label: "Lanche", icon: "nutrition-outline", color: "#c084fc" },
 } as const;
 type MealType = keyof typeof MEAL_TYPES;
 
@@ -53,6 +54,15 @@ function greeting(): string {
 
 const num = (value: string) => parseFloat(value.replace(",", "."));
 
+// Refeição mais provável para o horário atual (atalho "Refeição" do botão +).
+function mealForNow(): MealType {
+  const h = new Date().getHours();
+  if (h < 10) return "breakfast";
+  if (h < 15) return "lunch";
+  if (h < 18) return "snack";
+  return "dinner";
+}
+
 // Porta de pages/Diet.tsx.
 function Diet() {
   const theme = useTheme();
@@ -60,83 +70,78 @@ function Diet() {
   const [addFor, setAddFor] = useState<MealType | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const [showWater, setShowWater] = useState(false);
+  useNewParam(() => setAddFor(mealForNow()));
 
   const nutrition = getTodayNutrition();
   const hydration = getTodayHydration();
   const meals = getTodayMeals();
   const settings = data.diet.settings;
   const calPercent = (nutrition.calories / Math.max(1, settings.dailyCalorieGoal)) * 100;
+  const remaining = Math.round(settings.dailyCalorieGoal - nutrition.calories);
 
   const rings = [
     { label: "Proteína", value: nutrition.protein, goal: settings.proteinGoal, color: theme.success },
-    { label: "Carboidratos", value: nutrition.carbs, goal: settings.carbsGoal, color: theme.primary },
+    { label: "Carboidratos", value: nutrition.carbs, goal: settings.carbsGoal, color: "#c4b5fd" },
     { label: "Gordura", value: nutrition.fat, goal: settings.fatGoal, color: theme.pink },
-    { label: "Calorias", value: nutrition.calories, goal: settings.dailyCalorieGoal, color: theme.accent },
   ];
 
-  const removeMeal = async (meal: Meal) => {
-    await deleteMeal(meal.id);
-    notifySuccess("Refeição removida");
-  };
+  const removeMeal = (meal: Meal) =>
+    confirm({
+      title: "Excluir refeição",
+      message: `Excluir esta refeição (${meal.totalCalories} kcal)? Ela deixa de contar nas calorias de hoje.`,
+      confirmLabel: "Excluir refeição",
+      danger: true,
+      onConfirm: async () => {
+        await deleteMeal(meal.id);
+        notifySuccess("Refeição removida");
+      },
+    });
 
   return (
     <Screen>
       <Columns ratio={[1, 1]} gap={28}>
       <View style={{ gap: 16 }}>
-      <Card style={{ gap: 8, paddingVertical: 22 }}>
+      <HeroCard>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
-          <View style={{ flex: 1, gap: 8 }}>
-            <Marginalia index="10">Registro alimentar</Marginalia>
-            <Txt variant="hero" style={{ fontSize: 30 }}>
-              {greeting()}, {data.user.name || "Usuário"}
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="caption" color="#ddd6fe">
+              {greeting()}, {data.user.name || "Usuário"} · {longDate()}
             </Txt>
-            <Txt muted>{longDate()}</Txt>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 38 }} color="#fff">
+              {Math.abs(remaining).toLocaleString("pt-BR")}
+            </Txt>
+            <Txt variant="label" color="#ddd6fe">
+              {remaining >= 0 ? "kcal restantes" : "kcal acima da meta"} · meta {settings.dailyCalorieGoal.toLocaleString("pt-BR")}
+            </Txt>
           </View>
           <Pressable
             onPress={() => setShowSettings(true)}
             accessibilityLabel="Ajustar metas de dieta"
-            style={{ width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.primaryBorder, backgroundColor: theme.primarySoft }}
+            style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }}
           >
-            <Ionicons name="settings-outline" size={18} color={theme.primary} />
+            <Ionicons name="settings-outline" size={20} color="#fff" />
           </Pressable>
         </View>
-      </Card>
-
-      <Card>
-        <Marginalia index="11">Meta calórica</Marginalia>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Txt variant="marginalia" style={{ fontSize: 12 }}>
-            Meta calórica diária
-          </Txt>
-          <Txt variant="h3" color={theme.primary}>
-            {Math.round(nutrition.calories)} / {settings.dailyCalorieGoal} kcal
-          </Txt>
+        <ProgressBar percent={calPercent} height={8} color={nutrition.calories > settings.dailyCalorieGoal ? theme.danger : "#fff"} />
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          {rings.slice(0, 3).map(r => (
+            <View key={r.label} style={{ flex: 1, gap: 6 }}>
+              <Txt variant="caption" color="#ddd6fe">
+                {r.label}
+              </Txt>
+              <Txt variant="label" color="#fff" style={{ fontFamily: fonts.bodyBold }}>
+                {Math.round(r.value)} / {r.goal} g
+              </Txt>
+              <ProgressBar percent={(r.value / Math.max(1, r.goal)) * 100} height={5} color={r.color} />
+            </View>
+          ))}
         </View>
-        <ProgressBar percent={calPercent} height={7} color={nutrition.calories > settings.dailyCalorieGoal ? theme.danger : theme.primary} />
-      </Card>
-
-      <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 22 }}>
-        {rings.map(r => (
-          <View key={r.label} style={{ width: "50%", alignItems: "center", gap: 10 }}>
-            <ProgressRing percent={(r.value / Math.max(1, r.goal)) * 100} size={104} stroke={8} color={r.color}>
-              <Txt style={{ fontFamily: fonts.display, fontSize: 20 }} color={r.color}>
-                {Math.round(r.value)}
-              </Txt>
-              <Txt variant="caption" muted>
-                / {r.goal}
-              </Txt>
-            </ProgressRing>
-            <Txt variant="marginalia" style={{ fontSize: 11.5 }}>
-              {r.label}
-            </Txt>
-          </View>
-        ))}
-      </View>
+      </HeroCard>
 
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <Ionicons name="water-outline" size={22} color={WATER_COLOR} />
+        <Ionicons name="water-outline" size={22} color={theme.primaryInk} />
         <View style={{ flex: 1 }}>
-          <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1 }} color={WATER_COLOR}>
+          <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1 }} color={theme.primaryInk}>
             HIDRATAÇÃO
           </Txt>
           <Txt variant="label" muted>
@@ -144,11 +149,24 @@ function Diet() {
           </Txt>
         </View>
         <Pressable
-          onPress={() => setShowWater(true)}
-          accessibilityLabel="Registrar hidratação"
-          style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: WATER_COLOR }}
+          onPress={() => {
+            void addWaterMl(250);
+            notifySuccess("250 mL de água adicionado!");
+          }}
+          accessibilityLabel="Adicionar 250 mL de água"
+          style={{ minHeight: 44, paddingHorizontal: 14, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 4, backgroundColor: theme.primarySolid }}
         >
-          <Ionicons name="add" size={24} color="#fff" />
+          <Ionicons name="add" size={18} color="#fff" />
+          <Txt variant="label" color="#fff" style={{ fontFamily: fonts.bodyBold }}>
+            250 mL
+          </Txt>
+        </Pressable>
+        <Pressable
+          onPress={() => setShowWater(true)}
+          accessibilityLabel="Registrar outra quantidade de água"
+          style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.border }}
+        >
+          <Ionicons name="options-outline" size={20} color={theme.inkMuted} />
         </Pressable>
       </Card>
 
@@ -162,20 +180,20 @@ function Diet() {
         return (
           <View key={type} style={{ gap: 10 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-              <Glyph emoji={config.emoji} size={20} />
+              <Ionicons name={config.icon} size={20} color={color} />
               <Txt variant="h3" color={color} style={{ flex: 1 }}>
                 {config.label}
               </Txt>
               <Pressable
                 onPress={() => setAddFor(type)}
                 accessibilityLabel={`Adicionar ${config.label}`}
-                style={{ width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}55`, backgroundColor: `${color}22` }}
+                style={{ width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: `${color}55`, backgroundColor: `${color}22` }}
               >
                 <Ionicons name="add" size={20} color={color} />
               </Pressable>
             </View>
             {ofType.length > 0 ? (
-              ofType.map(meal => <MealCard key={meal.id} meal={meal} color={color} label={config.label} onDelete={() => void removeMeal(meal)} />)
+              ofType.map(meal => <MealCard key={meal.id} meal={meal} color={color} label={config.label} onDelete={() => removeMeal(meal)} />)
             ) : (
               <View style={{ alignItems: "center", padding: 20, borderRadius: 14, borderWidth: 1, borderStyle: "dashed", borderColor: theme.border }}>
                 <Txt variant="caption" muted>
@@ -213,7 +231,7 @@ function MealCard({ meal, color, label, onDelete }: { meal: Meal; color: string;
         <Pressable
           onPress={onDelete}
           accessibilityLabel="Remover refeição"
-          style={{ width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: `${theme.danger}1a` }}
+          style={{ width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: `${theme.danger}1a` }}
         >
           <Ionicons name="trash-outline" size={16} color={theme.danger} />
         </Pressable>
@@ -221,8 +239,8 @@ function MealCard({ meal, color, label, onDelete }: { meal: Meal; color: string;
       {meal.foods.map(food => (
         <View key={food.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Txt variant="label" style={{ flex: 1 }} numberOfLines={1}>
-            {food.name} ({food.quantity}
-            {food.unit})
+            {food.name}
+            {Number.isFinite(food.quantity) ? ` (${food.quantity}${food.unit})` : ""}
           </Txt>
           <Txt variant="caption" color={color} style={{ fontFamily: fonts.bodyBold }}>
             {food.calories} kcal
@@ -255,6 +273,39 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
   const [suggestions, setSuggestions] = useState<FoodSearchResult[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const typingRef = useRef(true);
+  // Alimento escolhido na busca: enquanto existir, mudar a quantidade recalcula calorias e macros.
+  // Editar um valor à mão (ou o nome) solta o vínculo para não sobrescrever o que a pessoa digitou.
+  const [picked, setPicked] = useState<FoodSearchResult | null>(null);
+
+  // Fechar o pop-up limpa tudo (antes a lista de alimentos reaparecia em outra refeição).
+  const reset = () => {
+    setFoods([]);
+    setFoodName("");
+    setCalories("");
+    setProtein("");
+    setCarbs("");
+    setFat("");
+    setQuantity("100");
+    setSuggestions([]);
+    setShowSuggestions(false);
+    setPicked(null);
+  };
+  const close = () => {
+    reset();
+    onClose();
+  };
+
+  // Trocar a quantidade recalcula calorias e macros do alimento escolhido.
+  const changeQuantity = (text: string) => {
+    setQuantity(text);
+    const q = num(text);
+    if (!picked || !(q > 0)) return;
+    const macros = calculateMacrosForQuantity(picked.nutrients, q, picked.servingSize);
+    setCalories(String(macros.calories));
+    setProtein(String(macros.protein));
+    setCarbs(String(macros.carbs));
+    setFat(String(macros.fat));
+  };
 
   // Busca sugestões enquanto digita (300 ms), como o web.
   useEffect(() => {
@@ -301,6 +352,7 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
         return;
       }
       fillMacros(results[0]);
+      setPicked(results[0]);
       setShowSuggestions(false);
       notifySuccess(`Macros de ${results[0].description} calculados!`);
     } catch {
@@ -315,12 +367,17 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
     setFoodName(food.description);
     setShowSuggestions(false);
     fillMacros(food);
+    setPicked(food);
   };
 
   const addFood = () => {
     if (!foodName || !calories) return;
     if (!(num(calories) >= 0)) {
       notifyWarning("Calorias inválidas", "Digite um valor de calorias igual ou maior que zero.");
+      return;
+    }
+    if (!(num(quantity) > 0)) {
+      notifyWarning("Quantidade inválida", "Digite a quantidade em gramas, maior que zero.");
       return;
     }
     setFoods(prev => [
@@ -342,6 +399,7 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
     setCarbs("");
     setFat("");
     setQuantity("100");
+    setPicked(null);
   };
 
   const save = async () => {
@@ -356,22 +414,37 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
       totalFat: foods.reduce((s, f) => s + f.fat, 0),
     });
     notifySuccess("Refeição adicionada!");
-    setFoods([]);
-    onClose();
+    close();
   };
 
-  const numberField = (label: string, value: string, set: (v: string) => void, placeholder: string) => (
+  const numberField = (label: string, value: string, set: (v: string) => void, placeholder: string, manual = true) => (
     <View style={{ flex: 1 }}>
-      <Input label={label} value={value} onChangeText={set} placeholder={placeholder} keyboardType="decimal-pad" />
+      <Input
+        label={label}
+        value={value}
+        onChangeText={t => {
+          if (manual) setPicked(null);
+          set(t);
+        }}
+        placeholder={placeholder}
+        keyboardType="decimal-pad"
+      />
     </View>
   );
 
   return (
-    <Sheet visible={!!type} onClose={onClose} title="Adicionar Alimento">
+    <Sheet visible={!!type} onClose={close} title="Adicionar Alimento">
       <Marginalia>Nome do Alimento *</Marginalia>
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <View style={{ flex: 1 }}>
-          <Input placeholder="Ex: Frango grelhado" value={foodName} onChangeText={setFoodName} />
+          <Input
+            placeholder="Ex: Frango grelhado"
+            value={foodName}
+            onChangeText={t => {
+              setPicked(null);
+              setFoodName(t);
+            }}
+          />
         </View>
         <Button label={calculating ? "Calc..." : "Calcular"} variant="ghost" compact onPress={calculate} disabled={calculating || !foodName} />
       </View>
@@ -402,7 +475,7 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
 
       <View style={{ flexDirection: "row", gap: 12 }}>
         {numberField("Calorias *", calories, setCalories, "0")}
-        {numberField("Quantidade (g)", quantity, setQuantity, "100")}
+        {numberField("Quantidade (g)", quantity, changeQuantity, "100", false)}
       </View>
       <View style={{ flexDirection: "row", gap: 12 }}>
         {numberField("Proteína (g)", protein, setProtein, "0")}
@@ -421,9 +494,9 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
           {foods.map(f => (
             <View key={f.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
               <Txt variant="label" muted style={{ flex: 1 }} numberOfLines={1}>
-                {f.name} ({f.quantity}g)
+                {f.name}{Number.isFinite(f.quantity) ? ` (${f.quantity}g)` : ""}
               </Txt>
-              <Txt variant="caption" color={theme.primary} style={{ fontFamily: fonts.bodySemi }}>
+              <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
                 {f.calories} kcal
               </Txt>
             </View>

@@ -99,6 +99,13 @@ export default function Privacy() {
       title="Política de Privacidade"
       updated="21 de dezembro de 2026"
       intro="O Ascend respeita a sua privacidade. Aqui explicamos, de forma direta, quais dados coletamos, para que servem e quais são os seus direitos."
+      // TEXTO NOVO (resumo): revisar com o Vinicius antes de publicar. Cada linha resume as seções 3, 4, 5 e 7.
+      summary={[
+        "Não vendemos, alugamos nem comercializamos seus dados pessoais.",
+        "Guardamos seus dados em armazenamento seguro no Supabase, com criptografia em repouso e em trânsito.",
+        "Não usamos cookies de rastreamento nem de publicidade.",
+        "Você pode excluir sua conta e seus dados quando quiser, em Configurações.",
+      ]}
       sections={sections}
       contactNote="Dúvidas ou pedidos sobre privacidade e dados pessoais:"
     />

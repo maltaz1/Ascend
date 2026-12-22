@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Animated, Pressable, View } from "react-native";
 import { Alert } from "@/lib/alert";
+import { confirm } from "@/lib/confirm";
 import { useCheckPop } from "@/lib/motion";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
@@ -210,25 +211,57 @@ export function HabitRow({ habit, date }: { habit: Habit; date: string }) {
 // Metas
 // ---------------------------------------------------------------------------
 
+// Exclusão de meta (semanal e de longo prazo): sempre pede confirmação dizendo o que se perde.
 function confirmDeleteGoal(goal: Goal) {
-  Alert.alert("Excluir meta", `Excluir "${goal.title}"?`, [
-    { text: "Cancelar", style: "cancel" },
-    {
-      text: "Excluir",
-      style: "destructive",
-      onPress: async () => {
-        const { error } = await removeGoal(goal.id);
-        if (error) notifyError("Não foi possível remover a meta", error);
-        else notifySuccess("Meta excluída");
-      },
+  const long = !goal.type || goal.type === "longo_prazo";
+  confirm({
+    title: `Excluir \u201c${goal.title}\u201d?`,
+    message: long ? "A meta e todas as suas etapas serão apagadas. Não dá para desfazer." : "A meta e o histórico das semanas serão apagados. Não dá para desfazer.",
+    confirmLabel: "Excluir meta",
+    danger: true,
+    onConfirm: async () => {
+      const { error } = await removeGoal(goal.id);
+      if (error) notifyError("Não foi possível remover a meta", error);
+      else notifySuccess("Meta excluída");
     },
-  ]);
+  });
 }
 
-async function deleteLongTermGoal(goal: Goal) {
-  const { error } = await removeGoal(goal.id);
-  if (error) notifyError("Não foi possível remover a meta", error);
-  else notifyInfo("Meta deletada");
+// Botão "…" do cartão de meta: abre o menu com as ações da meta.
+function GoalMenuButton({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel="Mais opções da meta"
+      accessibilityState={{ expanded: open }}
+      style={{ width: 44, height: 44, margin: -8, alignItems: "center", justifyContent: "center" }}
+    >
+      <Ionicons name="ellipsis-horizontal" size={20} color={theme.inkMuted} />
+    </Pressable>
+  );
+}
+
+function GoalMenu({ goal, onClose }: { goal: Goal; onClose: () => void }) {
+  const theme = useTheme();
+  return (
+    <View style={{ backgroundColor: theme.raised, borderRadius: 14, paddingHorizontal: 6 }}>
+      <Pressable
+        onPress={() => {
+          onClose();
+          confirmDeleteGoal(goal);
+        }}
+        accessibilityRole="button"
+        style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10 }}
+      >
+        <Ionicons name="trash-outline" size={18} color={theme.danger} />
+        <Txt variant="bodyStrong" color={theme.danger}>
+          Excluir meta
+        </Txt>
+      </Pressable>
+    </View>
+  );
 }
 
 function toWeeklyGoal(goal: Goal, days: boolean[]): WeeklyGoal {
@@ -269,7 +302,8 @@ function weekDates(): Date[] {
 }
 
 const DAY_LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
-const DAY_SHORT = ["Se", "Te", "Qu", "Qu", "Se", "Sá", "Do"];
+const DAY_SHORT = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const DAY_FULL = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
 
 async function toggleDay(goal: Goal, index: number) {
   const { error } = await toggleWeeklyGoalDay(goal.id, index);
@@ -357,10 +391,19 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
   const linked = goal.linkedHabitId ? habits.find(h => h.id === goal.linkedHabitId) : undefined;
   const weeklyGoal = toWeeklyGoal(goal, days);
   const hit = isWeeklyGoalHit(weeklyGoal);
+  const history = (goal.weeklyHistory ?? []).length;
   const spark = getWeeklySparkline(weeklyGoal).map(v => Math.min(100, Math.max(0, v)));
-  const consistency = spark[spark.length - 1] ?? 0;
   const streak = goal.streak ?? 0;
   const barColor = hit ? theme.success : color;
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Ritmo: quantos dias ainda faltam marcar e quantos dias restam até domingo (hoje conta).
+  const missing = Math.max(0, target - completed);
+  const daysLeft = 7 - todayIdx;
+  const pace = hit
+    ? "Meta da semana atingida."
+    : missing > daysLeft
+      ? "Esta semana não fecha mais. Recomeça na segunda."
+      : `Faltam ${missing} ${missing === 1 ? "dia" : "dias"} até domingo.`;
 
   return (
     <Card>
@@ -373,13 +416,11 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
             <Txt variant="h3" style={{ flex: 1, fontSize: 16 }} numberOfLines={1}>
               {goal.title}
             </Txt>
-            <Pressable onPress={() => confirmDeleteGoal(goal)} hitSlop={10} accessibilityLabel="Excluir meta">
-              <Ionicons name="trash-outline" size={16} color={theme.danger} />
-            </Pressable>
+            <GoalMenuButton open={menuOpen} onPress={() => setMenuOpen(v => !v)} />
           </View>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
-            <Stamp label={hit ? "Atingida" : `${completed}/${target} sem.`} tone={hit ? "green" : "violet"} />
-            <Stamp label={`${streak} seg.`} icon={streak >= 7 ? "flame" : "flame-outline"} tone={streak >= 7 ? "amber" : "ink"} />
+            <Stamp label={hit ? "Atingida" : `${completed} de ${target} dias`} tone={hit ? "green" : "violet"} />
+            {streak > 0 ? <Stamp label={`${streak} ${streak === 1 ? "semana seguida" : "semanas seguidas"}`} icon={streak >= 7 ? "flame" : "flame-outline"} tone={streak >= 7 ? "amber" : "ink"} /> : null}
             {linked ? (
               <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
                 <Ionicons name="calendar-outline" size={12} color={theme.inkMuted} />
@@ -392,6 +433,8 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
         </View>
       </View>
 
+      {menuOpen ? <GoalMenu goal={goal} onClose={() => setMenuOpen(false)} /> : null}
+
       <ProgressBar percent={Math.min(100, (completed / target) * 100)} color={barColor} />
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
@@ -403,6 +446,9 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
             <Pressable
               key={i}
               disabled={future}
+              accessibilityRole="button"
+              accessibilityLabel={`${DAY_FULL[i]}, ${done ? "feito" : future ? "ainda não chegou" : "não feito"}`}
+              accessibilityState={{ checked: done, disabled: future }}
               onPress={() => void toggleDay(goal, i)}
               style={{
                 flex: 1,
@@ -432,7 +478,7 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
               >
                 {done ? <Ionicons name="checkmark" size={12} color="#fff" /> : null}
               </View>
-              <Txt style={{ fontFamily: today ? fonts.bodyBold : fonts.body, fontSize: 10 }} color={today ? theme.accent : theme.inkMuted}>
+              <Txt style={{ fontFamily: today ? fonts.bodyBold : fonts.bodyMedium, fontSize: 12 }} color={today ? theme.accent : theme.ink}>
                 {label}
               </Txt>
             </Pressable>
@@ -441,37 +487,28 @@ export function WeeklyGoalCard({ goal, habits }: { goal: Goal; habits: Habit[] }
       </View>
 
       <View style={{ height: 1, backgroundColor: theme.border }} />
-      {(goal.recordStreak ?? 0) > 0 ? (
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Ionicons name="trophy" size={12} color={theme.primaryInk} />
-          <Txt variant="caption" muted>
-            Recorde: {goal.recordStreak} semanas
-          </Txt>
-        </View>
-      ) : null}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: theme.raised, borderRadius: 16, padding: 14 }}>
-        <View>
-          <Txt variant="caption" muted>
-            Consistência
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt variant="bodyStrong" color={hit ? theme.success : theme.ink}>
+            {pace}
           </Txt>
-          <Txt variant="h2" color={barColor}>
-            {consistency}%
-          </Txt>
-          <Txt variant="caption" muted>
-            esta semana
-          </Txt>
+          {(goal.recordStreak ?? 0) > 0 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Ionicons name="trophy" size={12} color={theme.primaryInk} />
+              <Txt variant="caption" muted>
+                Recorde: {goal.recordStreak} {goal.recordStreak === 1 ? "semana" : "semanas"}
+              </Txt>
+            </View>
+          ) : null}
         </View>
-        <View>
-          <Sparkline values={spark.length ? spark : [0]} color={barColor} width={130} height={34} max={100} />
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Txt style={{ fontSize: 9 }} muted>
-              {spark.length > 1 ? `${spark.length - 1} sem. atrás` : "início"}
-            </Txt>
-            <Txt style={{ fontSize: 9 }} muted>
-              agora
+        {history >= 2 ? (
+          <View>
+            <Sparkline values={spark} color={barColor} width={110} height={34} max={100} />
+            <Txt style={{ fontSize: 12 }} muted>
+              Últimas {spark.length} semanas
             </Txt>
           </View>
-        </View>
+        ) : null}
       </View>
     </Card>
   );
@@ -504,6 +541,7 @@ export function LongTermGoalMini({ goal }: { goal: Goal }) {
 export function LongTermGoalCard({ goal }: { goal: Goal }) {
   const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const color = resolveColor(goal.color, theme);
   const progress = getGoalProgress(goal);
   const finished = Boolean(goal.completedAt);
@@ -516,7 +554,13 @@ export function LongTermGoalCard({ goal }: { goal: Goal }) {
 
   return (
     <Card>
-      <Pressable onPress={() => setExpanded(v => !v)} style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+      <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
+      <Pressable
+        onPress={() => setExpanded(v => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={expanded ? "Recolher etapas" : "Ver etapas"}
+        style={{ flex: 1, flexDirection: "row", gap: 12, alignItems: "flex-start" }}
+      >
         <View style={{ width: 30, alignItems: "center" }}>
           <Glyph emoji={goal.emoji} size={26} fallback={goal.title.charAt(0).toUpperCase()} />
         </View>
@@ -525,7 +569,7 @@ export function LongTermGoalCard({ goal }: { goal: Goal }) {
             <Txt variant="h3" style={{ flex: 1, fontSize: 16 }} numberOfLines={1}>
               {goal.title}
             </Txt>
-            <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={theme.inkMuted} accessibilityLabel={expanded ? "Recolher etapas" : "Ver etapas"} />
+            <Ionicons name={expanded ? "chevron-up" : "chevron-down"} size={16} color={theme.inkMuted} />
           </View>
           <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <Stamp label={finished ? "Concluída" : "Em curso"} tone={finished ? "green" : "violet"} />
@@ -540,6 +584,9 @@ export function LongTermGoalCard({ goal }: { goal: Goal }) {
           ) : null}
         </View>
       </Pressable>
+      <GoalMenuButton open={menuOpen} onPress={() => setMenuOpen(v => !v)} />
+      </View>
+      {menuOpen ? <GoalMenu goal={goal} onClose={() => setMenuOpen(false)} /> : null}
       <ProgressBar percent={progress} color={finished ? theme.success : color} />
       {expanded ? (
         <View style={{ gap: 6 }}>
@@ -578,7 +625,6 @@ export function LongTermGoalCard({ goal }: { goal: Goal }) {
               </Txt>
             </Pressable>
           ))}
-          <Button label="Deletar Meta" variant="danger" icon="trash-outline" compact onPress={() => void deleteLongTermGoal(goal)} />
         </View>
       ) : null}
     </Card>

@@ -6,7 +6,7 @@ import { router } from "expo-router";
 import { Button, Card, ProgressBar, Txt } from "@/components/ui";
 import { Corv, type CorvPose } from "@/components/Corv";
 import { BranchTree, Radar } from "@/components/EuViews";
-import { ATTRS, computeProgress, type AttrStat } from "@/lib/attributes";
+import { ATTRS, computeProgress, inkOf, type AttrStat } from "@/lib/attributes";
 import type { Task } from "@/store/types";
 import { fonts, useTheme, withAlpha } from "@/theme";
 
@@ -199,7 +199,7 @@ function TryIt({ onDone }: { onDone: (done: boolean) => void }) {
             Ler 20 páginas
           </Txt>
           <View style={{ flexDirection: "row", gap: 6 }}>
-            <Chip label="Mente" color={attr.ink} icon={attr.icon} />
+            <Chip label="Mente" color={inkOf(attr, theme.mode)} icon={attr.icon} />
             <Chip label="Leitura" color={theme.inkMuted} />
           </View>
         </View>
@@ -213,7 +213,7 @@ function TryIt({ onDone }: { onDone: (done: boolean) => void }) {
             XP em Mente
           </Txt>
           <Animated.View style={{ transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] }) }] }}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 15 }} color={attr.ink}>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 15 }} color={inkOf(attr, theme.mode)}>
               {done ? "+16 XP" : "0 XP"}
             </Txt>
           </Animated.View>
@@ -317,8 +317,8 @@ function useSteps(): Step[] {
               <View key={a.id} style={{ width: "48%", flexGrow: 1 }}>
                 <Rise delay={k * 70}>
                   <View style={{ gap: 8, padding: 14, borderRadius: 20, backgroundColor: withAlpha(a.color, 0.12), borderWidth: 1, borderColor: withAlpha(a.color, 0.38), minHeight: 118 }}>
-                    <Ionicons name={a.icon as never} size={24} color={a.ink} />
-                    <Txt variant="bodyStrong" color={a.ink}>
+                    <Ionicons name={a.icon as never} size={24} color={inkOf(a, theme.mode)} />
+                    <Txt variant="bodyStrong" color={inkOf(a, theme.mode)}>
                       {a.name}
                     </Txt>
                     <Txt variant="caption" muted style={{ lineHeight: 16 }}>
@@ -356,7 +356,7 @@ function useSteps(): Step[] {
               <Txt variant="caption" muted>
                 Exemplo: “Ler 20 páginas” →
               </Txt>
-              <Chip label="Mente" color={ATTRS[1].ink} icon={ATTRS[1].icon} />
+              <Chip label="Mente" color={inkOf(ATTRS[1], theme.mode)} icon={ATTRS[1].icon} />
               <Chip label="Leitura" color={theme.inkMuted} />
             </View>
           </Rise>

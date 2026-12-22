@@ -17,6 +17,7 @@ import {
 } from "@expo-google-fonts/dm-sans";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import { ToastHost } from "@/components/ToastHost";
+import { ConfirmHost } from "@/components/ConfirmSheet";
 import { ThemeProvider, useTheme } from "@/theme";
 
 // A splash (logo Ascend) fica na tela até as fontes e a sessão carregarem.
@@ -64,6 +65,7 @@ export default function RootLayout() {
       <ThemeProvider>
         <AuthProvider>
           <RootNavigator fontsReady={fontsLoaded || !!fontError} />
+          <ConfirmHost />
           <ToastHost />
         </AuthProvider>
       </ThemeProvider>

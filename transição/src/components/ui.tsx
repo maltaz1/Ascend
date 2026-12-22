@@ -23,11 +23,13 @@ import { useLayout } from "./responsive";
 import { router, usePathname, type Href } from "expo-router";
 import Svg, { Circle } from "react-native-svg";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { fonts, useTheme, withAlpha, type Theme } from "@/theme";
+import { fonts, useTheme, withAlpha, touch, type Theme } from "@/theme";
+import { registerOverlay } from "@/lib/toast";
 import { prefersReducedMotion, useTweenNumber } from "@/lib/motion";
 import { Glass } from "./Glass";
 import { TAB_BAR_HEIGHT } from "./layout";
 import { Corv } from "./Corv";
+import { ToastList } from "./ToastHost";
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
@@ -79,7 +81,7 @@ const variantStyle: Record<Variant, TextStyle> = {
   label: { fontFamily: fonts.bodyMedium, fontSize: 13 },
   caption: { fontFamily: fonts.body, fontSize: 12 },
   // .ledger-marginalia
-  marginalia: { fontFamily: fonts.bodySemi, fontSize: 10.5, letterSpacing: 1.5, textTransform: "uppercase" },
+  marginalia: { fontFamily: fonts.bodySemi, fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase" },
   // .ledger-metric-value
   metric: { fontFamily: fonts.display, fontSize: 30, letterSpacing: -0.9, lineHeight: 32, fontVariant: ["tabular-nums"] },
   mono: { fontFamily: fonts.mono, fontSize: 13, fontWeight: "700" },
@@ -201,7 +203,7 @@ const MORE_PAGES: Record<string, string> = {
   "/financial": "Financeiro",
   "/notes": "Notas",
   "/calendar": "Calendário",
-  "/dashboard": "Dashboard",
+  "/dashboard": "Desempenho",
   "/evolution": "Evolução",
   "/achievements": "Conquistas",
   "/settings": "Configurações",
@@ -410,17 +412,18 @@ export function Fab({ onPress, label, icon = "add" }: { onPress: () => void; lab
   const insets = useSafeAreaInsets();
   const layout = useLayout();
   return (
-    <Glass
-      tint={theme.primary}
-      interactive
+    <View
       style={{
+        backgroundColor: theme.primarySolid,
+        alignItems: "center",
+        justifyContent: "center",
         position: "absolute",
         right: layout.desktop ? 36 : 20,
         bottom: layout.desktop ? 32 : Math.max(insets.bottom, 12) + TAB_BAR_HEIGHT + 16,
         width: 56,
         height: 56,
         borderRadius: 28,
-        shadowColor: theme.primary,
+        shadowColor: theme.primarySolid,
         shadowOpacity: 0.45,
         shadowRadius: 14,
         shadowOffset: { width: 0, height: 6 },
@@ -430,7 +433,7 @@ export function Fab({ onPress, label, icon = "add" }: { onPress: () => void; lab
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.fill, { opacity: pressed ? 0.85 : 1 }]}>
         <Ionicons name={icon} size={28} color="#fff" />
       </Pressable>
-    </Glass>
+    </View>
   );
 }
 
@@ -640,8 +643,8 @@ export function Stamp({ label, tone = "ink", icon }: { label: string; tone?: Ton
         alignSelf: "flex-start",
       }}
     >
-      {icon ? <Ionicons name={icon} size={11} color={color} /> : null}
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 1, textTransform: "uppercase", color }}>{label}</Text>
+      {icon ? <Ionicons name={icon} size={12} color={color} /> : null}
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase", color }}>{label}</Text>
     </View>
   );
 }
@@ -668,31 +671,48 @@ export function Button({
   compact?: boolean;
 }) {
   const theme = useTheme();
-  const tints = { primary: theme.primary, accent: theme.accent, orange: theme.orange, danger: theme.danger, soft: undefined, ghost: undefined };
-  // Desabilitado vira vidro neutro: o GlassView não deve receber opacidade menor que 1.
-  const tint = disabled ? undefined : tints[variant];
-  const fg = disabled ? theme.inkMuted : tint ? "#fff" : variant === "soft" ? theme.primaryInk : theme.ink;
+  // Variantes de cor são sólidas com texto branco (contraste >= 4,5:1 nos dois temas).
+  // Só "soft", "ghost" e o desabilitado continuam no vidro neutro.
+  const solids = { primary: theme.primarySolid, accent: "#5b21b6", orange: "#6d28d9", danger: theme.dangerSolid, soft: undefined, ghost: undefined };
+  const solid = disabled ? undefined : solids[variant];
+  const fg = disabled ? theme.inkMuted : solid ? "#fff" : variant === "soft" ? theme.primaryInk : theme.ink;
   const height = compact ? 38 : 46;
+  const visual: ViewStyle = { height, borderRadius: height / 2 };
 
+  const content = loading ? (
+    <ActivityIndicator color={fg} />
+  ) : (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+      {icon ? <Ionicons name={icon} size={compact ? 15 : 17} color={fg} /> : null}
+      <Text style={{ fontFamily: fonts.bodySemi, fontSize: compact ? 13 : 14, letterSpacing: 0.3, color: fg }}>{label}</Text>
+    </View>
+  );
+  const inner = [styles.buttonPress, compact && { paddingHorizontal: 14 }];
+
+  // A área de toque é no mínimo 44 px: no botão compacto o Pressable é mais alto que o visual
+  // (margem negativa mantém o espaço ocupado igual).
   return (
-    <Glass tint={tint} interactive={!disabled} style={[styles.button, { height, borderRadius: height / 2 }, variant === "primary" && !disabled && styles.buttonGlow]}>
-      <Pressable
-        onPress={onPress}
-        disabled={disabled || loading}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: !!disabled }}
-        style={({ pressed }) => [styles.buttonPress, compact && { paddingHorizontal: 14 }, { opacity: pressed ? 0.85 : 1 }]}
-      >
-        {loading ? (
-          <ActivityIndicator color={fg} />
-        ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            {icon ? <Ionicons name={icon} size={compact ? 15 : 17} color={fg} /> : null}
-            <Text style={{ fontFamily: fonts.bodySemi, fontSize: compact ? 13 : 14, letterSpacing: 0.3, color: fg }}>{label}</Text>
-          </View>
-        )}
-      </Pressable>
-    </Glass>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [
+        { minHeight: touch, justifyContent: "center", opacity: pressed ? 0.85 : 1 },
+        compact ? { marginVertical: -(touch - height) / 2 } : null,
+      ]}
+    >
+      {solid ? (
+        <View style={[styles.button, visual, { backgroundColor: solid }, variant === "primary" && styles.buttonGlow]} pointerEvents="none">
+          <View style={inner}>{content}</View>
+        </View>
+      ) : (
+        <Glass interactive={!disabled} style={[styles.button, visual]} pointerEvents="none">
+          <View style={inner}>{content}</View>
+        </Glass>
+      )}
+    </Pressable>
   );
 }
 
@@ -710,18 +730,28 @@ export function IconButton({
   filled?: boolean;
 }) {
   const theme = useTheme();
+  const visual = [styles.iconButton, filled ? { backgroundColor: theme.primarySolid, alignItems: "center" as const, justifyContent: "center" as const } : null];
+  // Visual de 40 px dentro de uma área de toque de 44 px (hitSlop pode não valer na web).
+  const body = (
+    <Ionicons name={icon} size={20} color={filled ? "#fff" : color ?? theme.ink} />
+  );
   return (
-    <Glass tint={filled ? theme.primary : undefined} interactive style={styles.iconButton}>
-      <Pressable
-        onPress={onPress}
-        hitSlop={8}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={({ pressed }) => [styles.fill, { opacity: pressed ? 0.8 : 1 }]}
-      >
-        <Ionicons name={icon} size={20} color={filled ? "#fff" : color ?? theme.ink} />
-      </Pressable>
-    </Glass>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [{ width: touch, height: touch, margin: -2, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.8 : 1 }]}
+    >
+      {filled ? (
+        <View style={visual} pointerEvents="none">
+          {body}
+        </View>
+      ) : (
+        <Glass interactive style={[styles.iconButton, { alignItems: "center", justifyContent: "center" }]} pointerEvents="none">
+          {body}
+        </Glass>
+      )}
+    </Pressable>
   );
 }
 
@@ -826,6 +856,9 @@ export function Segmented<T extends string | number>({
             <Pressable
               key={String(option.value)}
               onPress={() => onChange(option.value)}
+              hitSlop={{ top: 6, bottom: 6 }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               style={{
                 paddingHorizontal: 12,
                 paddingVertical: 8,
@@ -835,7 +868,7 @@ export function Segmented<T extends string | number>({
                 backgroundColor: active ? theme.primarySoft : "transparent",
               }}
             >
-              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, letterSpacing: 1.1, textTransform: "uppercase", color: active ? theme.primary : theme.inkMuted }}>
+              <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 0.9, textTransform: "uppercase", color: active ? theme.primaryInk : theme.inkMuted }}>
                 {option.label}
               </Text>
             </Pressable>
@@ -886,12 +919,13 @@ export function PillTabs<T extends string | number>({
               flex: wrap ? undefined : 1,
               flexDirection: "row",
               gap: 6,
+              minHeight: touch,
               paddingVertical: 10,
               paddingHorizontal: 12,
               borderRadius: 14,
               alignItems: "center",
               justifyContent: "center",
-              backgroundColor: active ? theme.primary : "transparent",
+              backgroundColor: active ? theme.primarySolid : "transparent",
             }}
           >
             {option.icon ? <Ionicons name={option.icon} size={14} color={active ? "#fff" : theme.inkMuted} /> : null}
@@ -971,8 +1005,8 @@ export function Badge({ label, color, solid }: { label: string; color?: string; 
   const theme = useTheme();
   const c = color ?? theme.primary;
   return (
-    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: solid ? c : theme.primarySoft, alignSelf: "flex-start" }}>
-      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 11, color: solid ? "#fff" : theme.primaryInk }}>{label}</Text>
+    <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: solid ? (c === theme.primary ? theme.primarySolid : c) : theme.primarySoft, alignSelf: "flex-start" }}>
+      <Text style={{ fontFamily: fonts.bodyBold, fontSize: 12, color: solid ? "#fff" : theme.primaryInk }}>{label}</Text>
     </View>
   );
 }
@@ -1031,14 +1065,35 @@ export function SectionTitle({ children, right, index }: { children: ReactNode; 
   );
 }
 
-// Tela vazia: o Corv aparece anotando, como quem diz "bora planejar".
-export function EmptyState({ text }: { text: string; icon?: IconName }) {
+// Tela vazia: o Corv anota, diz o que falta e (opcional) oferece o próximo passo.
+//   <EmptyState title="Nenhuma tarefa" text="Crie a primeira para o dia render." action={{ label: "Nova tarefa", icon: "add", onPress }} />
+// Só `text` é obrigatório (as chamadas antigas continuam valendo). `icon` é aceito por compatibilidade, mas não é desenhado.
+export function EmptyState({
+  text,
+  title,
+  action,
+}: {
+  text: string;
+  title?: string;
+  action?: { label: string; onPress: () => void; icon?: IconName };
+  icon?: IconName;
+}) {
   return (
     <View style={{ alignItems: "center", paddingVertical: 12, gap: 6 }}>
       <Corv pose="caderno" size={88} />
-      <Txt variant="label" muted style={{ textAlign: "center" }}>
+      {title ? (
+        <Txt variant="h3" style={{ textAlign: "center" }}>
+          {title}
+        </Txt>
+      ) : null}
+      <Txt variant="label" muted style={{ textAlign: "center", maxWidth: 320 }}>
         {text}
       </Txt>
+      {action ? (
+        <View style={{ marginTop: 8 }}>
+          <Button label={action.label} icon={action.icon} onPress={action.onPress} compact />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -1057,6 +1112,8 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
+  // Enquanto aberto, o pop-up mostra os avisos por dentro (o ToastHost do topo fica atrás dele).
+  useEffect(() => (visible ? registerOverlay() : undefined), [visible]);
   return (
     <Modal visible={visible} transparent animationType={wide ? "fade" : "slide"} onRequestClose={onClose}>
       <KeyboardAvoidingView
@@ -1088,10 +1145,17 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
             <Txt variant="display" style={{ flex: 1, fontSize: 24 }}>
               {title}
             </Txt>
-            <Pressable onPress={onClose} hitSlop={12} accessibilityLabel="Fechar">
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+              style={{ width: touch, height: touch, marginRight: -10, alignItems: "center", justifyContent: "center" }}
+            >
               <Ionicons name="close" size={22} color={theme.inkMuted} />
             </Pressable>
           </View>
+          <ToastList style={{ paddingHorizontal: 20, paddingBottom: 8 }} />
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, gap: 16, paddingBottom: 8, paddingTop: 4 }} keyboardShouldPersistTaps="handled">
             {children}
           </ScrollView>

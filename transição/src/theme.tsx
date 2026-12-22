@@ -9,6 +9,10 @@ const dark = {
   primary: "#8b5cf6",
   primaryPressed: "#7c3aed",
   primaryForeground: "#ffffff",
+  // Fundo sólido de botão com texto branco: 5,7:1 nos dois temas (o #8b5cf6 dá só 4,2:1).
+  primarySolid: "#7c3aed",
+  dangerSolid: "#dc2626", // fundo de botão de perigo com texto branco (4,8:1)
+  onScene: "#ffffff", // texto sobre a paisagem/ilustração, sempre branco, nos dois temas
   primarySoft: "rgba(139, 92, 246, 0.12)",
   primaryBorder: "rgba(139, 92, 246, 0.55)",
   primaryInk: "#b69cfb",
@@ -32,7 +36,7 @@ const dark = {
   ink: "#f6f5fb",
   inkMuted: "#a9a6c0",
   success: "#a78bfa",
-  danger: "#d946ef",
+  danger: "#f87171", // vermelho só para perigo e erro (texto/ícone)
   warning: "#c4b5fd",
   shadow: "rgba(0, 0, 0, 0.32)", // --ledger-paper-shadow
   glowTop: "rgba(139, 92, 246, 0.13)",
@@ -50,8 +54,9 @@ const light: typeof dark = {
   accentBorder: "rgba(124, 58, 237, 0.5)",
   success: "#6d3fd6",
   warning: "#7c3aed",
-  cyan: "#8b5cf6",
-  pink: "#a855f7",
+  cyan: "#7c3aed", // texto sobre branco: 5,7:1
+  pink: "#9333ea", // texto sobre branco: 5,4:1
+  danger: "#b91c1c", // 6,5:1 sobre branco
   bg: "#f4f1ea",
   surface: "#ffffff",
   surfaceAlt: "#efece3",
@@ -70,6 +75,10 @@ const light: typeof dark = {
 };
 
 export type Theme = typeof dark;
+
+// Medidas únicas: quatro raios nomeados e o alvo de toque mínimo (44 px).
+export const radius = { sm: 12, md: 18, lg: 24, pill: 999 } as const;
+export const touch = 44;
 
 // Space Grotesk nos títulos, DM Sans no texto e monoespaçada nos valores — como no web.
 export const fonts = {

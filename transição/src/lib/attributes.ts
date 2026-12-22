@@ -7,18 +7,20 @@ import type { Task } from "@/store/types";
 export type AttrId = "espirito" | "mente" | "riqueza" | "disciplina" | "vitalidade" | "forca";
 export type ActionId = "meditacao" | "nota" | "atividade" | "habito" | "leitura" | "estudo" | "financeiro" | "treino" | "agua" | "sono" | "dieta";
 
-export type Attr = { id: AttrId; name: string; color: string; ink: string; icon: string; angle: number };
+export type Attr = { id: AttrId; name: string; color: string; ink: string; inkLight: string; icon: string; angle: number };
 
 // Ordem e ângulos do radar (topo, sentido horário). Cada atributo tem a sua cor, usada só na aba Eu
 // (radar, árvore e lista); no resto do app a etiqueta do atributo fica roxa.
 export const ATTRS: Attr[] = [
-  { id: "espirito", name: "Espírito", color: "#8b5cf6", ink: "#b69cfb", icon: "sparkles-outline", angle: -90 },
-  { id: "mente", name: "Mente", color: "#5b7cff", ink: "#8ea5ff", icon: "book-outline", angle: -30 },
-  { id: "riqueza", name: "Riqueza", color: "#06b6d4", ink: "#5fd8ec", icon: "diamond-outline", angle: 30 },
-  { id: "disciplina", name: "Disciplina", color: "#f59e0b", ink: "#fbbf4a", icon: "flame-outline", angle: 90 },
-  { id: "vitalidade", name: "Vitalidade", color: "#10b981", ink: "#4fd8a6", icon: "heart-outline", angle: 150 },
-  { id: "forca", name: "Força", color: "#ef4444", ink: "#ff7b7b", icon: "flash-outline", angle: 210 },
+  { id: "espirito", name: "Espírito", color: "#8b5cf6", ink: "#b69cfb", inkLight: "#6d3fd6", icon: "sparkles-outline", angle: -90 },
+  { id: "mente", name: "Mente", color: "#5b7cff", ink: "#8ea5ff", inkLight: "#3b4fd6", icon: "book-outline", angle: -30 },
+  { id: "riqueza", name: "Riqueza", color: "#06b6d4", ink: "#5fd8ec", inkLight: "#0e7490", icon: "diamond-outline", angle: 30 },
+  { id: "disciplina", name: "Disciplina", color: "#f59e0b", ink: "#fbbf4a", inkLight: "#b45309", icon: "flame-outline", angle: 90 },
+  { id: "vitalidade", name: "Vitalidade", color: "#10b981", ink: "#4fd8a6", inkLight: "#047857", icon: "heart-outline", angle: 150 },
+  { id: "forca", name: "Força", color: "#ef4444", ink: "#ff7b7b", inkLight: "#b91c1c", icon: "flash-outline", angle: 210 },
 ];
+// Cor de texto/ícone do atributo legível no tema (a versão clara é escura o bastante para o fundo branco).
+export const inkOf = (a: Attr, mode: "light" | "dark") => (mode === "light" ? a.inkLight : a.ink);
 export const attrOf = (id: string | undefined | null) => ATTRS.find(a => a.id === id);
 
 // Tipos de ação que a pessoa escolhe ao criar a tarefa dentro de cada atributo.

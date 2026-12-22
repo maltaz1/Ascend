@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { clearReminders } from "./reminders";
+import { clearActiveWorkout } from "./activeWorkout";
 
 // Mesmo fluxo de handleDeleteAccount em pages/Settings.tsx: a função
 // "delete-account" do Supabase confere a senha antes de apagar a conta.
@@ -28,6 +29,7 @@ export async function deleteAccount(password: string): Promise<{ error?: string 
   for (const key of ["flowzone_data", "ascend_app_state", "ascend_schema_version"]) {
     localStorage.removeItem(key);
   }
+  clearActiveWorkout();
   await clearReminders();
   await supabase.auth.signOut();
   return {};

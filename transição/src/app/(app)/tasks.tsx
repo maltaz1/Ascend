@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { getTodayString, type Task } from "@/lib/store";
+import { deleteTask, getTodayString, toYYYYMMDD, type Task } from "@/lib/store";
 import { deleteRecurringOccurrence, deleteRecurringSeries, generateRecurringForDate, saveTask } from "@/store/tasks.store";
 import { countTasksCreatedThisWeek, FREE_LIMITS } from "@/config/planLimits";
-import { notifyError, notifyInfo, notifySuccess } from "@/lib/notifications";
+import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { useAuth } from "@/hooks/useAuth";
 import { Button, Card, EmptyState, IconButton, Input, Marginalia, Screen, Segmented, Sheet, Stamp, Txt } from "@/components/ui";
 import { longDate, TaskCard, toggleTask } from "@/components/rows";
 import { DateStrip } from "@/components/DateStrip";
-import { MonthCalendar } from "@/components/MonthCalendar";
+import { DAY_MARK_ICON, MonthCalendar, type DayMark } from "@/components/MonthCalendar";
 import { RecurrenceSection } from "@/components/RecurrenceSection";
 import type { RecurrenceConfig } from "@/types/recurrence";
 import { formatTag, parseTag, type ActionId, type AttrId } from "@/lib/attributes";
@@ -18,7 +19,8 @@ import { AttributePicker } from "@/components/AttributePicker";
 import { TimeField } from "@/components/TimeField";
 import { askReminderPermission, remindersSupported } from "@/lib/reminders";
 import { fonts, useTheme } from "@/theme";
-import { Columns } from "@/components/responsive";
+import { confirm } from "@/lib/confirm";
+import { Columns, useLayout } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
 
 const PRIORITIES: { value: Task["priority"]; label: string }[] = [
@@ -38,11 +40,15 @@ const isRecurringTask = (task: Task) => task.isRecurring || !!task.parentId;
 // geração de ocorrências recorrentes e exclusão de recorrentes.
 export default function TasksScreen() {
   const theme = useTheme();
+  const layout = useLayout();
   const data = useStore();
   const { isPro } = useAuth();
   const today = getTodayString();
-  const [selectedDate, setSelectedDate] = useState(today);
-  const [filter, setFilter] = useState<Filter>("all");
+  // O Início e o Calendário abrem esta tela num dia (?data=) ou já filtrada em atrasadas (?filtro=atrasadas).
+  const params = useLocalSearchParams<{ data?: string; filtro?: string }>();
+  const [selectedDate, setSelectedDate] = useState(typeof params.data === "string" && /^\d{4}-\d{2}-\d{2}$/.test(params.data) ? params.data : today);
+  const [filter, setFilter] = useState<Filter>(params.filtro === "atrasadas" ? "overdue" : "all");
+  const [showMonth, setShowMonth] = useState(false);
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<Task | null>(null);
   const [showSheet, setShowSheet] = useState(false);
@@ -79,16 +85,30 @@ export default function TasksScreen() {
   };
 
   const q = search.trim().toLowerCase();
-  const dayTasks = data.tasks.filter(task => {
-    if (task.date !== selectedDate) return false;
-    if (q && !task.title.toLowerCase().includes(q)) return false;
-    if (filter === "pending") return !task.completed;
-    if (filter === "completed") return task.completed;
-    if (filter === "overdue") return !task.completed && task.date < today;
-    return true;
-  });
+  // "Atrasadas" olha todos os dias anteriores a hoje, não só o dia escolhido.
+  const overdueAll = data.tasks.filter(task => !task.completed && task.date < today);
+  const dayTasks =
+    filter === "overdue"
+      ? overdueAll.filter(task => !q || task.title.toLowerCase().includes(q))
+      : data.tasks.filter(task => {
+          if (task.date !== selectedDate) return false;
+          if (q && !task.title.toLowerCase().includes(q)) return false;
+          if (filter === "pending") return !task.completed;
+          if (filter === "completed") return task.completed;
+          return true;
+        });
   // Tarefas com horário vêm primeiro, na ordem do relógio; as sem horário mantêm a ordem de antes.
-  dayTasks.sort((a, b) => (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
+  // Atrasadas: o dia mais recente primeiro.
+  if (filter === "overdue") dayTasks.sort((a, b) => b.date.localeCompare(a.date) || (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
+  else dayTasks.sort((a, b) => (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
+  const dayMarks = (key: string): DayMark[] => {
+    const list = data.tasks.filter(t => t.date === key);
+    const marks: DayMark[] = [];
+    if (list.some(t => t.completed)) marks.push("done");
+    if (list.some(t => !t.completed && t.date >= today)) marks.push("pending");
+    if (list.some(t => !t.completed && t.date < today)) marks.push("overdue");
+    return marks;
+  };
   const createdThisWeek = countTasksCreatedThisWeek(data.tasks);
 
   const openNew = () => {
@@ -122,28 +142,24 @@ export default function TasksScreen() {
     <Screen>
       <Columns ratio={[4, 6]} gap={28}>
       <Card>
-        <MonthCalendar
-          value={selectedDate}
-          onChange={selectDate}
-          dots={key => {
-            const list = data.tasks.filter(t => t.date === key);
-            const marks: string[] = [];
-            if (list.some(t => !t.completed)) marks.push(theme.primary);
-            if (list.length > 0 && list.every(t => t.completed)) marks.push(theme.success);
-            return marks;
-          }}
-        />
+        {layout.wide || showMonth ? (
+          <MonthCalendar value={selectedDate} onChange={selectDate} selectedStyle="filled" marks={dayMarks} />
+        ) : (
+          <WeekRow value={selectedDate} onChange={selectDate} marks={dayMarks} />
+        )}
+        {!layout.wide ? <Button label={showMonth ? "Ver só a semana" : "Ver o mês"} icon={showMonth ? "chevron-up" : "calendar-outline"} variant="soft" compact onPress={() => setShowMonth(v => !v)} /> : null}
         <View style={{ height: 1, backgroundColor: theme.border }} />
-        <View style={{ flexDirection: "row", gap: 16 }}>
-          <LegendDot color={theme.primary} label="Com tarefas" />
-          <LegendDot color={theme.success} label="Concluídas" />
+        <View style={{ flexDirection: "row", gap: 16, flexWrap: "wrap" }}>
+          <LegendMark kind="pending" label="Pendente" />
+          <LegendMark kind="done" label="Concluída" />
+          <LegendMark kind="overdue" label="Atrasada" />
         </View>
       </Card>
 
       <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Txt variant="h2" style={{ flex: 1 }} numberOfLines={1}>
-          {title}
+          {filter === "overdue" ? "Atrasadas" : title}
         </Txt>
         <IconButton icon="time-outline" label="Histórico" onPress={() => setShowHistory(true)} />
         <IconButton icon="add" label="Nova Tarefa" onPress={openNew} filled />
@@ -155,7 +171,7 @@ export default function TasksScreen() {
           { value: "all", label: "Todas" },
           { value: "pending", label: "Pendentes" },
           { value: "completed", label: "Concluídas" },
-          { value: "overdue", label: "Atrasadas" },
+          { value: "overdue", label: overdueAll.length > 0 ? `Atrasadas (${overdueAll.length})` : "Atrasadas" },
         ]}
         value={filter}
         onChange={setFilter}
@@ -172,17 +188,31 @@ export default function TasksScreen() {
         </View>
       ) : dayTasks.length === 0 ? (
         <Card>
-          <EmptyState text={search ? "Nenhuma tarefa encontrada" : "Nenhuma tarefa para este dia"} />
-          <Txt variant="caption" muted style={{ textAlign: "center" }}>
-            {search ? "Tente buscar por outro termo." : "Adicione uma tarefa para começar a evoluir. Cada tarefa concluída te dá XP!"}
-          </Txt>
-          {!search ? <Button label="+ Adicionar tarefa" onPress={openNew} /> : null}
+          {filter === "overdue" && !search ? (
+            <EmptyState text="Nada atrasado. Tudo em dia." />
+          ) : (
+            <>
+              <EmptyState text={search ? "Nenhuma tarefa encontrada" : "Nenhuma tarefa para este dia"} />
+              <Txt variant="caption" muted style={{ textAlign: "center" }}>
+                {search ? "Tente buscar por outro termo." : "Adicione uma tarefa para começar a evoluir. Cada tarefa concluída te dá XP!"}
+              </Txt>
+              {!search ? <Button label="Adicionar tarefa" icon="add" onPress={openNew} /> : null}
+            </>
+          )}
         </Card>
       ) : (
         <View style={{ gap: 10 }}>
-          {dayTasks.map(task => (
+          {dayTasks.map((task, idx) => (
+            <View key={task.id} style={{ gap: 6 }}>
+              {filter === "overdue" && (idx === 0 || dayTasks[idx - 1].date !== task.date) ? (
+                <Txt variant="caption" muted style={{ marginTop: idx === 0 ? 0 : 6 }}>
+                  {(() => {
+                    const l = longDate(new Date(`${task.date}T12:00:00`));
+                    return l.charAt(0).toUpperCase() + l.slice(1);
+                  })()}
+                </Txt>
+              ) : null}
             <TaskCard
-              key={task.id}
               task={task}
               onPress={() => {
                 setEditing(task);
@@ -190,6 +220,7 @@ export default function TasksScreen() {
               }}
               onDelete={isRecurringTask(task) ? () => setDeleteRecurring(task) : undefined}
             />
+            </View>
           ))}
         </View>
       )}
@@ -212,6 +243,19 @@ export default function TasksScreen() {
           setShowSheet(false);
           setEditing(null);
         }}
+        onDelete={target => {
+          setShowSheet(false);
+          setEditing(null);
+          if (isRecurringTask(target)) setDeleteRecurring(target);
+          else
+            confirm({
+              title: "Excluir tarefa?",
+              message: `"${target.title}" será apagada e não dá para desfazer.`,
+              confirmLabel: "Excluir tarefa",
+              danger: true,
+              onConfirm: () => void deleteTask(target.id),
+            });
+        }}
       />
 
       <HistorySheet visible={showHistory} onClose={() => setShowHistory(false)} tasks={data.tasks} today={today} onSelectDate={selectDate} />
@@ -228,13 +272,82 @@ export default function TasksScreen() {
   );
 }
 
-function LegendDot({ color, label }: { color: string; label: string }) {
+function LegendMark({ kind, label }: { kind: DayMark; label: string }) {
+  const theme = useTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color }} />
+      <Ionicons name={DAY_MARK_ICON[kind]} size={13} color={theme.primaryInk} />
       <Txt variant="caption" muted>
         {label}
       </Txt>
+    </View>
+  );
+}
+
+// Faixa da semana (celular): mostra os 7 dias do dia escolhido, para a lista aparecer logo ao abrir.
+function WeekRow({ value, onChange, marks }: { value: string; onChange: (date: string) => void; marks: (date: string) => DayMark[] }) {
+  const theme = useTheme();
+  const today = getTodayString();
+  const base = new Date(`${value}T12:00:00`);
+  const sunday = new Date(base);
+  sunday.setDate(base.getDate() - base.getDay());
+  const shift = (delta: number) => {
+    const d = new Date(base);
+    d.setDate(base.getDate() + delta);
+    onChange(toYYYYMMDD(d));
+  };
+  const month = base.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <IconButton icon="chevron-back" label="Semana anterior" onPress={() => shift(-7)} />
+        <Txt variant="h2" style={{ flex: 1, textAlign: "center" }}>
+          {month.charAt(0).toUpperCase() + month.slice(1)}
+        </Txt>
+        <IconButton icon="chevron-forward" label="Próxima semana" onPress={() => shift(7)} />
+      </View>
+      <View style={{ flexDirection: "row", gap: 4 }}>
+        {Array.from({ length: 7 }, (_, i) => {
+          const d = new Date(sunday);
+          d.setDate(sunday.getDate() + i);
+          const key = toYYYYMMDD(d);
+          const selected = key === value;
+          const isToday = key === today;
+          const dayMarks = marks(key);
+          return (
+            <Pressable
+              key={key}
+              onPress={() => onChange(key)}
+              accessibilityRole="button"
+              accessibilityState={{ selected }}
+              accessibilityLabel={`${d.getDate()} de ${d.toLocaleDateString("pt-BR", { month: "long" })}${isToday ? ", hoje" : ""}`}
+              style={{
+                flex: 1,
+                minHeight: 64,
+                alignItems: "center",
+                gap: 3,
+                paddingVertical: 8,
+                borderRadius: 14,
+                backgroundColor: selected ? theme.primarySolid : "transparent",
+                borderWidth: isToday && !selected ? 2 : 0,
+                borderColor: theme.primaryInk,
+              }}
+            >
+              <Txt variant="caption" color={selected ? "rgba(255,255,255,0.85)" : theme.inkMuted}>
+                {["D", "S", "T", "Q", "Q", "S", "S"][i]}
+              </Txt>
+              <Txt style={{ fontFamily: fonts.display, fontSize: 16 }} color={selected ? "#fff" : theme.ink}>
+                {d.getDate()}
+              </Txt>
+              <View style={{ flexDirection: "row", gap: 2, height: 10, alignItems: "center" }}>
+                {dayMarks.slice(0, 3).map(kind => (
+                  <Ionicons key={kind} name={DAY_MARK_ICON[kind]} size={9} color={selected ? "#fff" : theme.primaryInk} />
+                ))}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -284,7 +397,7 @@ function HistorySheet({
       <View style={{ flexDirection: "row", gap: 8 }}>
         <CountBox label="Concluídas" value={completedCount} color={theme.success} />
         <CountBox label="Pendentes" value={pendingCount} color={theme.warning} />
-        <CountBox label="Total" value={tasks.length} color={theme.inkMuted} />
+        <CountBox label="Total" value={historyTasks.length} color={theme.inkMuted} />
       </View>
       <Input icon="search" placeholder="Buscar no histórico..." value={search} onChangeText={setSearch} />
       <Segmented
@@ -403,6 +516,7 @@ function TaskSheet({
   isPro,
   tasks,
   onClose,
+  onDelete,
 }: {
   visible: boolean;
   task: Task | null;
@@ -410,11 +524,14 @@ function TaskSheet({
   isPro: boolean;
   tasks: Task[];
   onClose: () => void;
+  onDelete: (task: Task) => void;
 }) {
+  const theme = useTheme();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [date, setDate] = useState(defaultDate);
   const [time, setTime] = useState<string | null>(null);
+  const [timeInvalid, setTimeInvalid] = useState(false);
   const [priority, setPriority] = useState<Task["priority"]>("medium");
   const [recurrence, setRecurrence] = useState<RecurrenceConfig>(EMPTY_RECURRENCE);
   const [attrId, setAttrId] = useState<AttrId | null>(null);
@@ -422,6 +539,7 @@ function TaskSheet({
   const [showRecurrence, setShowRecurrence] = useState(false);
   const [activeTab, setActiveTab] = useState<"edit" | "recurrence">("edit");
   const [saving, setSaving] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [lastOpened, setLastOpened] = useState<string | null>(null);
 
   // Preenche o formulário toda vez que a folha abre (como o useEffect do web).
@@ -440,6 +558,7 @@ function TaskSheet({
       setAction(tag?.action ?? "habito");
       setShowRecurrence(!!task?.recurrence);
       setActiveTab("edit");
+      setMoreOpen(!!task && (!!task.description || !!task.category));
     }
   }
 
@@ -456,6 +575,10 @@ function TaskSheet({
     // Sem a seção aberta numa tarefa nova, a recorrência não vale (o web zera ao remover).
     const finalRecurrence = !task && !showRecurrence ? null : recurrence.type !== "never" ? recurrence : null;
 
+    if (timeInvalid) {
+      notifyWarning("Horário inválido", "Use de 00:00 a 23:59.");
+      return;
+    }
     // Com horário, o app avisa na hora marcada: pede a permissão de notificação se ainda faltar.
     if (time && remindersSupported() && !(await askReminderPermission())) {
       notifyInfo("Notificações bloqueadas", "A tarefa será salva, mas sem aviso no horário.");
@@ -489,16 +612,32 @@ function TaskSheet({
       {activeTab === "edit" ? (
         <>
           <Input label="Título *" placeholder="O que precisa ser feito?" value={title} onChangeText={setTitle} />
-          <Input label="Descrição (opcional)" placeholder="Detalhes..." value={description} onChangeText={setDescription} multiline />
           <Marginalia>Data *</Marginalia>
           <DateStrip value={date} onChange={setDate} daysBefore={1} daysAfter={60} />
-          <TimeField value={time} onChange={setTime} />
+          <TimeField value={time} onChange={setTime} onInvalidChange={setTimeInvalid} />
           <Marginalia>Prioridade</Marginalia>
           <Segmented kind="stamp" options={PRIORITIES} value={priority} onChange={setPriority} />
 
-          <AttributePicker attrId={attrId} action={action} onAttr={setAttrId} onAction={setAction} priority={priority} />
+          <Pressable
+            onPress={() => setMoreOpen(v => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: moreOpen }}
+            style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 44 }}
+          >
+            <Ionicons name={moreOpen ? "chevron-up" : "chevron-down"} size={18} color={theme.primaryInk} />
+            <Txt variant="label" color={theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
+              {moreOpen ? "Menos opções" : "Mais opções (descrição, atributo, recorrência)"}
+            </Txt>
+          </Pressable>
 
-          {!task ? (
+          {moreOpen ? (
+            <>
+              <Input label="Descrição (opcional)" placeholder="Detalhes..." value={description} onChangeText={setDescription} multiline />
+              <AttributePicker attrId={attrId} action={action} onAttr={setAttrId} onAction={setAction} priority={priority} />
+            </>
+          ) : null}
+
+          {moreOpen && !task ? (
             <>
               {!isPro ? (
                 <Button
@@ -526,7 +665,8 @@ function TaskSheet({
         <RecurrenceSection recurrence={recurrence} onChange={setRecurrence} />
       )}
 
-      <Button label={task ? "Salvar Alterações" : "Criar Tarefa"} onPress={handleSave} loading={saving} disabled={!title.trim()} />
+      <Button label={task ? "Salvar alterações" : "Criar tarefa"} onPress={handleSave} loading={saving} disabled={!title.trim()} />
+      {task ? <Button label="Excluir tarefa" icon="trash-outline" variant="ghost" onPress={() => onDelete(task)} /> : null}
     </Sheet>
   );
 }

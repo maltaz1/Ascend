@@ -265,70 +265,56 @@ export async function addWorkoutSession(
     completedAt: new Date().toISOString(),
   };
 
-  _data.workoutSessions.push(newSession);
+  // Grava primeiro; só depois entra no histórico e concede XP.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    console.error("Usuário não encontrado");
+    return null;
+  }
+
+  const { data, error } = await supabase
+    .from("workout_sessions")
+    .insert([
+      {
+        user_id: user.id,
+        workout_id: session.workoutId,
+        workout_name: session.workoutName,
+        date: session.date,
+        duration_minutes: session.durationMinutes,
+        exercises: session.exercises,
+        total_volume: session.totalVolume,
+        completed_at: newSession.completedAt,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error("Erro ao adicionar sessão:", error);
+    return null;
+  }
+
+  const savedSession: WorkoutSession = {
+    ...newSession,
+    id: data.id,
+    workoutId: data.workout_id,
+    workoutName: data.workout_name,
+    date: data.date,
+    durationMinutes: data.duration_minutes,
+    exercises: data.exercises || [],
+    totalVolume: data.total_volume || 0,
+    completedAt: data.completed_at,
+  };
+  _data.workoutSessions.push(savedSession);
   markActiveToday();
   addXP(25);
   evaluateAchievements(_data);
   notify();
   persistState();
 
-  void (async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      console.error("Usuário não encontrado");
-      _data.workoutSessions = _data.workoutSessions.filter(item => item.id !== newSession.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("workout_sessions")
-      .insert([
-        {
-          user_id: user.id,
-          workout_id: session.workoutId,
-          workout_name: session.workoutName,
-          date: session.date,
-          duration_minutes: session.durationMinutes,
-          exercises: session.exercises,
-          total_volume: session.totalVolume,
-          completed_at: newSession.completedAt,
-        },
-      ])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.error("Erro ao adicionar sessão:", error);
-      _data.workoutSessions = _data.workoutSessions.filter(item => item.id !== newSession.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const index = _data.workoutSessions.findIndex(item => item.id === newSession.id);
-    if (index !== -1) {
-      _data.workoutSessions[index] = {
-        ...newSession,
-        id: data.id,
-        workoutId: data.workout_id,
-        workoutName: data.workout_name,
-        date: data.date,
-        durationMinutes: data.duration_minutes,
-        exercises: data.exercises || [],
-        totalVolume: data.total_volume || 0,
-        completedAt: data.completed_at,
-      };
-      notify();
-      persistState();
-    }
-  })();
-
-  return newSession;
+  return savedSession;
 }
 
 export async function deleteWorkoutSession(id: string): Promise<void> {

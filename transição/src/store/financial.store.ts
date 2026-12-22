@@ -78,71 +78,45 @@ export async function addTransaction(transaction: {
   category?: string;
   date: string;
 }): Promise<void> {
-  const optimisticTransaction: FinancialTransaction = {
-    id: generateId(),
-    title: transaction.title,
-    amount: transaction.amount,
-    type: transaction.type,
-    category: transaction.category,
-    date: transaction.date,
-    createdAt: new Date().toISOString(),
-  };
+  // Grava primeiro; só depois entra na lista. Em falha, lança erro para a tela.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  _data.financial.transactions.push(optimisticTransaction);
+  if (!user) {
+    console.error("Usuário não encontrado");
+    throw new Error("Entre na sua conta e tente de novo.");
+  }
+
+  const { data, error } = await supabase
+    .from("financial_transactions")
+    .insert([
+      {
+        user_id: user.id,
+        title: transaction.title,
+        amount: transaction.amount,
+        type: transaction.type,
+        category: transaction.category,
+        date: transaction.date,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error(error);
+    throw new Error("Não foi possível gravar agora. Tente de novo.");
+  }
+
+  _data.financial.transactions.push({
+    id: data.id,
+    title: data.title,
+    amount: Number(data.amount),
+    type: data.type,
+    category: data.category,
+    date: data.date,
+    createdAt: data.created_at,
+  });
   notify();
   persistState();
-
-  void (async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      console.error("Usuário não encontrado");
-      notifyError("Transação não salva", "Entre na sua conta e tente de novo.");
-      _data.financial.transactions = _data.financial.transactions.filter(item => item.id !== optimisticTransaction.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("financial_transactions")
-      .insert([
-        {
-          user_id: user.id,
-          title: transaction.title,
-          amount: transaction.amount,
-          type: transaction.type,
-          category: transaction.category,
-          date: transaction.date,
-        },
-      ])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.error(error);
-      notifyError("Transação não salva", "Não foi possível gravar agora. Tente de novo.");
-      _data.financial.transactions = _data.financial.transactions.filter(item => item.id !== optimisticTransaction.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const index = _data.financial.transactions.findIndex(item => item.id === optimisticTransaction.id);
-    if (index !== -1) {
-      _data.financial.transactions[index] = {
-        id: data.id,
-        title: data.title,
-        amount: Number(data.amount),
-        type: data.type,
-        category: data.category,
-        date: data.date,
-        createdAt: data.created_at,
-      };
-      notify();
-      persistState();
-    }
-  })();
 }

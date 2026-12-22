@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Input, Marginalia, Txt } from "@/components/ui";
@@ -37,7 +37,7 @@ function parseDigits(digits: string): string | null {
 
 // Horário opcional com o caminho mais curto: um toque num atalho (08:00, 12:00...), ou
 // digitar direto ("1830"). Os botões − e + ficam só para o ajuste fino de 15 em 15 minutos.
-export function TimeField({ value, onChange, label = "Horário (opcional)" }: { value: string | null; onChange: (next: string | null) => void; label?: string }) {
+export function TimeField({ value, onChange, label = "Horário (opcional)", onInvalidChange }: { value: string | null; onChange: (next: string | null) => void; label?: string; onInvalidChange?: (invalid: boolean) => void }) {
   const theme = useTheme();
   const [draft, setDraft] = useState(value ?? "");
   // Quando o horário muda por fora (atalho, − ou +), o campo de digitar acompanha.
@@ -70,6 +70,9 @@ export function TimeField({ value, onChange, label = "Horário (opcional)" }: { 
 
   const draftDigits = draft.replace(/\D/g, "");
   const invalidDraft = draftDigits.length === 4 && !parseDigits(draftDigits);
+  useEffect(() => {
+    onInvalidChange?.(invalidDraft);
+  }, [invalidDraft, onInvalidChange]);
 
   return (
     <View style={{ gap: 10 }}>

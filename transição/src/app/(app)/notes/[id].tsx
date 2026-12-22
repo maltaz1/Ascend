@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
-import { Alert } from "@/lib/alert";
+import { confirm } from "@/lib/confirm";
 import { router, useLocalSearchParams } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { deleteNote, getNotes, updateNote } from "@/lib/notes";
@@ -8,12 +8,19 @@ import { getFolders } from "@/lib/noteFolders";
 import { htmlToText, textToHtml } from "@/lib/noteText";
 import type { NoteDatabaseRow, NoteFolderDatabaseRow } from "@/lib/database/types";
 import { notifyError, notifySuccess } from "@/lib/notifications";
+import { IS_DEMO } from "@/demo";
 import { ProGate } from "@/components/ProGate";
 import { Card, IconButton, Screen, Txt } from "@/components/ui";
 import { fonts, useTheme } from "@/theme";
 
-type SyncStatus = "idle" | "typing" | "saving" | "synced";
-const STATUS_LABEL: Record<SyncStatus, string> = { idle: "Ocioso", typing: "Digitando...", saving: "Salvando...", synced: "Sincronizado" };
+type SyncStatus = "idle" | "typing" | "saving" | "synced" | "error";
+const STATUS_LABEL: Record<SyncStatus, string> = { idle: "", typing: "Salvando...", saving: "Salvando...", synced: "Salva", error: "Não salvou" };
+
+// Qualquer tag além dos parágrafos que o app mesmo gera: negrito, listas, títulos feitos no site.
+// HTML realmente vazio: só <p>/<br> sem texto, sem imagem, vídeo, tabela ou outra tag.
+const isEmptyHtml = (html: string) => !hasRichFormatting(html) && (html || "").replace(/<[^>]*>/g, "").replace(/&nbsp;|\s/g, "") === "";
+const hasRichFormatting = (html: string) => /<(?!\/?(p|br)\b)[a-z]/i.test(html || "");
+const DEFAULT_TITLE = "Nova nota";
 
 // Editor de nota: salva sozinho 0,8 s depois de parar de digitar (como o web),
 // tem o botão Salvar, Favoritar / Fixar / Excluir, pasta e contador de caracteres.
@@ -39,6 +46,10 @@ function NoteEditor() {
   const pending = useRef(false);
   const bodyChanged = useRef(false);
   const latest = useRef({ title: "", body: "", content: "" });
+  const loaded = useRef(false);
+  const richAccepted = useRef(false);
+  const rich = useRef(false);
+  const startedEmpty = useRef(false);
 
   useEffect(() => {
     void (async () => {
@@ -51,6 +62,9 @@ function NoteEditor() {
         setTitle(found.title);
         setBody(htmlToText(found.content));
         latest.current = { title: found.title, body: htmlToText(found.content), content: found.content };
+        loaded.current = true;
+        rich.current = hasRichFormatting(found.content);
+        startedEmpty.current = isEmptyHtml(found.content);
       }
     })();
   }, [id]);
@@ -72,10 +86,10 @@ function NoteEditor() {
       await updateNote(id, payload());
       pending.current = false;
       setStatus("synced");
-      if (manual) notifySuccess("Nota salva com sucesso!");
+      if (manual) notifySuccess("Nota salva!");
     } catch {
-      setStatus("idle");
-      notifyError("Erro ao salvar nota");
+      setStatus("error");
+      notifyError("Erro ao salvar nota", "Toque em \"Tentar de novo\" no topo.");
     }
   };
 
@@ -90,6 +104,14 @@ function NoteEditor() {
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
+      const l = latest.current;
+      // Nota recém-criada e abandonada (sem título próprio e sem texto) é descartada.
+      // Nunca apaga nota que já tinha texto ou que a pessoa escreveu.
+      const abandoned = loaded.current && !rich.current && startedEmpty.current && isEmptyHtml(l.content) && !bodyChanged.current && l.body.trim() === "" && [DEFAULT_TITLE, ""].includes(l.title.trim());
+      if (abandoned && id && !IS_DEMO) {
+        void deleteNote(id).catch(() => {});
+        return;
+      }
       if (pending.current && id) void updateNote(id, payload());
     },
     [id]
@@ -117,43 +139,56 @@ function NoteEditor() {
   };
 
   const remove = () => {
-    Alert.alert("Excluir nota?", "Tem certeza que deseja excluir esta nota? Esta ação não pode ser desfeita.", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Excluir",
-        style: "destructive",
-        onPress: async () => {
-          if (!id) return;
-          pending.current = false;
-          if (timer.current) clearTimeout(timer.current);
-          try {
-            await deleteNote(id);
-            notifySuccess("Nota excluída!");
-            router.back();
-          } catch {
-            notifyError("Erro ao excluir nota");
-          }
-        },
+    confirm({
+      title: "Excluir nota?",
+      message: `"${title.trim() || "Sem título"}" será excluída e não dá para desfazer.`,
+      confirmLabel: "Excluir nota",
+      danger: true,
+      onConfirm: async () => {
+        if (!id) return;
+        pending.current = false;
+        bodyChanged.current = true; // evita o descarte automático ao sair
+        if (timer.current) clearTimeout(timer.current);
+        try {
+          await deleteNote(id);
+          notifySuccess("Nota excluída!");
+          router.back();
+        } catch {
+          notifyError("Erro ao excluir nota");
+        }
       },
-    ]);
+    });
   };
 
   if (!note) {
     return (
       <Screen back title="Nota">
-        <Txt muted>{loadingNotes ? "Carregando notas..." : "Esta nota não existe ou foi apagada."}</Txt>
+        <Txt muted>{loadingNotes ? "Carregando nota..." : "Esta nota não existe ou foi apagada."}</Txt>
       </Screen>
     );
   }
 
-  const statusColor = status === "synced" ? theme.success : status === "saving" ? theme.warning : status === "typing" ? theme.primary : theme.inkMuted;
+  const statusColor = status === "synced" ? theme.success : status === "error" ? theme.danger : theme.inkMuted;
 
   return (
     <Screen
       back
       right={
         <View style={{ flexDirection: "row", gap: 8 }}>
-          <IconButton icon="save-outline" label="Salvar nota agora" onPress={() => void persist(true)} />
+          {status === "error" ? (
+            <Pressable onPress={() => void persist(false)} accessibilityLabel="Tentar salvar de novo" style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 8 }}>
+              <Txt variant="label" color={theme.danger} style={{ fontFamily: fonts.bodyBold }}>
+                Tentar de novo
+              </Txt>
+            </Pressable>
+          ) : STATUS_LABEL[status] ? (
+            <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 4 }} accessibilityLiveRegion="polite">
+              <Ionicons name={status === "synced" ? "checkmark-circle" : "sync-outline"} size={16} color={statusColor} />
+              <Txt variant="label" color={statusColor}>
+                {STATUS_LABEL[status]}
+              </Txt>
+            </View>
+          ) : null}
           <IconButton icon="ellipsis-vertical" label="Mais opções" onPress={() => setShowMenu(v => !v)} />
         </View>
       }
@@ -161,19 +196,9 @@ function NoteEditor() {
       {showMenu ? (
         <Card padded={false} style={{ gap: 0, overflow: "hidden" }}>
           <MenuRow
-            label="Favoritar"
-            icon={note.favorite ? "star" : "star-outline"}
-            color={note.favorite ? theme.accent : theme.inkMuted}
-            onPress={() => {
-              setShowMenu(false);
-              void toggle("favorite");
-            }}
-          />
-          <MenuRow
             label="Fixar"
             icon={note.fixed ? "pin" : "pin-outline"}
             color={note.fixed ? theme.accent : theme.inkMuted}
-            divider
             onPress={() => {
               setShowMenu(false);
               void toggle("fixed");
@@ -214,21 +239,34 @@ function NoteEditor() {
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 6,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
+                paddingHorizontal: 14,
+                minHeight: 44,
                 borderRadius: 999,
                 borderWidth: 1,
                 borderColor: note.folder_id === f.id ? theme.primary : theme.border,
                 backgroundColor: note.folder_id === f.id ? theme.primarySoft : theme.surface,
               }}
             >
-              <Txt variant="label">📁 {f.name}</Txt>
+              <Txt variant="label" color={note.folder_id === f.id ? theme.primaryInk : undefined}>{f.name}</Txt>
             </Pressable>
           ))}
         </ScrollView>
         <TextInput
           value={body}
           onChangeText={text => {
+            // Nota com formatação do site: avisa antes da primeira edição (editar aqui vira texto simples).
+            if (rich.current && !richAccepted.current) {
+              confirm({
+                title: "Esta nota tem formatação",
+                message: "Negrito, listas e títulos feitos no site viram texto simples se você editar o texto aqui. O título e a pasta não são afetados.",
+                confirmLabel: "Editar mesmo assim",
+                cancelLabel: "Deixar como está",
+                onConfirm: () => {
+                  richAccepted.current = true;
+                },
+              });
+              return;
+            }
             setBody(text);
             latest.current.body = text;
             bodyChanged.current = true;
@@ -241,17 +279,9 @@ function NoteEditor() {
         />
       </Card>
 
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: statusColor }} />
-          <Txt variant="caption" color={statusColor} style={{ fontFamily: fonts.bodyBold, letterSpacing: 1, textTransform: "uppercase", fontSize: 10 }}>
-            {STATUS_LABEL[status]}
-          </Txt>
-        </View>
-        <Txt variant="caption" muted style={{ fontFamily: fonts.bodyBold, letterSpacing: 1, textTransform: "uppercase", fontSize: 10 }}>
-          {body.length} caracteres
-        </Txt>
-      </View>
+      <Txt variant="caption" muted style={{ textAlign: "right" }}>
+        {body.length} caracteres
+      </Txt>
     </Screen>
   );
 }
@@ -275,7 +305,7 @@ function MenuRow({
   return (
     <Pressable
       onPress={onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 13, borderTopWidth: divider ? 1 : 0, borderTopColor: theme.border }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, minHeight: 48, borderTopWidth: divider ? 1 : 0, borderTopColor: theme.border }}
     >
       <Ionicons name={icon} size={16} color={color} />
       <Txt variant="label" color={danger ? theme.danger : theme.ink}>

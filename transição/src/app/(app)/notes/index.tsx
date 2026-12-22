@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
-import { Alert } from "@/lib/alert";
+import { Pressable, ScrollView, View } from "react-native";
+import { confirm } from "@/lib/confirm";
 import { router, useFocusEffect } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { createNote, getNotes } from "@/lib/notes";
@@ -9,12 +9,12 @@ import type { NoteDatabaseRow, NoteFolderDatabaseRow } from "@/lib/database/type
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/notifications";
 import { IS_DEMO } from "@/demo";
 import { ProGate } from "@/components/ProGate";
-import { Button, Card, IconButton, Input, Marginalia, Screen, Txt } from "@/components/ui";
+import { Button, Card, EmptyState, IconButton, Input, Marginalia, Screen, Txt } from "@/components/ui";
 import { fonts, useTheme } from "@/theme";
 import { useNewParam } from "@/hooks/useNewParam";
 
 // Mesma prévia e data relativa da lista do web.
-function notePreview(html: string | null | undefined): string {
+function notePreview(html: string | null | undefined, max = 120): string {
   if (!html) return "";
   return html
     .replace(/<[^>]*>/g, "")
@@ -26,7 +26,7 @@ function notePreview(html: string | null | undefined): string {
     .replace(/&#39;/g, "'")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, 120);
+    .slice(0, max);
 }
 
 function relativeDate(value: string): string {
@@ -56,6 +56,8 @@ function NotesList() {
   const [search, setSearch] = useState("");
   const [creatingFolder, setCreatingFolder] = useState(false);
   const [folderName, setFolderName] = useState("");
+  // Antes, carregando e erro mostravam "Nenhuma nota ainda".
+  const [status, setStatus] = useState<"loading" | "ready" | "error">(IS_DEMO ? "ready" : "loading");
 
   const reload = useCallback(async () => {
     if (IS_DEMO) return;
@@ -63,7 +65,9 @@ function NotesList() {
       const [n, f] = await Promise.all([getNotes(), getFolders()]);
       setNotes(n);
       setFolders(f);
+      setStatus("ready");
     } catch {
+      setStatus("error");
       notifyError("Erro ao carregar notas");
     }
   }, []);
@@ -76,7 +80,10 @@ function NotesList() {
   );
 
   const folderNameOf = (note: NoteDatabaseRow) => (note.folder_id ? folders.find(f => f.id === note.folder_id)?.name || "Sem pasta" : "Sem pasta");
-  const filtered = notes.filter(n => n.title.toLowerCase().includes(search.toLowerCase()) && (!activeFolder || folderNameOf(n) === activeFolder));
+  const query = search.trim().toLowerCase();
+  // A busca olha título e texto inteiro (não só os 120 caracteres da prévia).
+  const matches = (n: NoteDatabaseRow) => !query || n.title.toLowerCase().includes(query) || notePreview(n.content, Infinity).toLowerCase().includes(query);
+  const filtered = notes.filter(n => matches(n) && (!activeFolder || folderNameOf(n) === activeFolder));
   const fixed = filtered.filter(n => n.fixed);
   const others = filtered.filter(n => !n.fixed);
 
@@ -119,50 +126,39 @@ function NotesList() {
   };
 
   const removeFolder = (f: NoteFolderDatabaseRow) => {
-    Alert.alert("Excluir pasta?", 'Tem certeza que deseja excluir a pasta? As notas desta pasta serão movidas para "Sem pasta".', [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Excluir",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await deleteFolder(f.id);
-            setFolders(prev => prev.filter(x => x.id !== f.id));
-            setNotes(prev => prev.map(n => (n.folder_id === f.id ? { ...n, folder_id: null } : n)));
-            if (activeFolder === f.name) setActiveFolder(null);
-            notifyInfo("Pasta removida!");
-          } catch {
-            notifyError("Erro ao excluir pasta");
-          }
-        },
+    confirm({
+      title: `Excluir a pasta "${f.name}"?`,
+      message: 'As notas desta pasta não são apagadas: elas vão para "Sem pasta".',
+      confirmLabel: "Excluir pasta",
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await deleteFolder(f.id);
+          setFolders(prev => prev.filter(x => x.id !== f.id));
+          setNotes(prev => prev.map(n => (n.folder_id === f.id ? { ...n, folder_id: null } : n)));
+          if (activeFolder === f.name) setActiveFolder(null);
+          notifyInfo("Pasta removida!");
+        } catch {
+          notifyError("Erro ao excluir pasta");
+        }
       },
-    ]);
+    });
   };
 
+  const activeFolderRow = activeFolder ? folders.find(f => f.name === activeFolder) ?? null : null;
   const openNote = (note: NoteDatabaseRow) => router.push({ pathname: "/notes/[id]", params: { id: note.id } });
 
   return (
     <Screen title="Notas" right={<IconButton icon="add" label="Nova nota" onPress={newNote} filled />}>
       <Input icon="search" placeholder="Pesquisar notas..." value={search} onChangeText={setSearch} />
 
-      {fixed.length > 0 ? (
-        <>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-            <Ionicons name="pin" size={11} color={theme.accent} />
-            <Marginalia>Fixadas</Marginalia>
-          </View>
-          {fixed.map(note => (
-            <NoteItem key={note.id} note={note} folder={folderNameOf(note)} onPress={() => openNote(note)} />
-          ))}
-        </>
-      ) : null}
-
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Marginalia>Pastas</Marginalia>
-        <Pressable onPress={() => setCreatingFolder(true)} hitSlop={10} accessibilityLabel="Nova pasta" style={{ padding: 6 }}>
-          <Ionicons name="add" size={18} color={theme.inkMuted} />
-        </Pressable>
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+        <FolderChip label="Todas" active={!activeFolder} onPress={() => setActiveFolder(null)} />
+        {folders.map(f => (
+          <FolderChip key={f.id} label={f.name} icon="folder-outline" active={activeFolder === f.name} onPress={() => setActiveFolder(activeFolder === f.name ? null : f.name)} />
+        ))}
+        <FolderChip label="Nova pasta" icon="add" onPress={() => setCreatingFolder(true)} />
+      </ScrollView>
       {creatingFolder ? (
         <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
           <View style={{ flex: 1 }}>
@@ -178,54 +174,88 @@ function NotesList() {
           <Button label="Criar" compact onPress={() => void addFolder()} disabled={!folderName.trim()} />
         </View>
       ) : null}
-      {folders.map(f => {
-        const active = activeFolder === f.name;
-        return (
-          <View key={f.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-            <Pressable
-              onPress={() => setActiveFolder(active ? null : f.name)}
-              style={{
-                flex: 1,
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 12,
-                paddingHorizontal: 14,
-                paddingVertical: 12,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: active ? theme.primaryBorder : "transparent",
-                backgroundColor: active ? theme.primarySoft : "transparent",
-              }}
-            >
-              <Ionicons name="folder-outline" size={16} color={active ? theme.primary : theme.inkMuted} />
-              <Txt variant="bodyStrong" color={active ? theme.primaryInk : theme.inkMuted} style={{ flex: 1 }}>
-                {f.name}
-              </Txt>
-              <Ionicons name="chevron-forward" size={14} color={active ? theme.primary : theme.inkMuted} style={{ transform: [{ rotate: active ? "90deg" : "0deg" }] }} />
-            </Pressable>
-            <Pressable onPress={() => removeFolder(f)} hitSlop={8} accessibilityLabel={`Excluir pasta ${f.name}`} style={{ padding: 10 }}>
-              <Ionicons name="trash-outline" size={15} color={theme.inkMuted} />
-            </Pressable>
-          </View>
-        );
-      })}
+      {activeFolderRow ? (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <Txt variant="caption" muted>
+            Pasta: {activeFolderRow.name}
+          </Txt>
+          <Button label="Excluir pasta" variant="ghost" icon="trash-outline" compact onPress={() => removeFolder(activeFolderRow)} />
+        </View>
+      ) : null}
 
-      <Marginalia>Notas</Marginalia>
-      {folders.length === 0 && filtered.length === 0 ? (
-        <Card style={{ alignItems: "center", gap: 8, paddingVertical: 28 }}>
-          <Ionicons name="document-text-outline" size={28} color={theme.inkMuted} />
-          <Txt variant="bodyStrong" muted>
-            Nenhuma nota ainda
-          </Txt>
+      {status === "loading" ? (
+        <>
+          {[0, 1, 2].map(i => (
+            <View key={i} accessibilityLabel="Carregando notas" style={{ height: 88, borderRadius: 24, backgroundColor: theme.raised, opacity: 0.7 }} />
+          ))}
+        </>
+      ) : status === "error" ? (
+        <Card style={{ alignItems: "center", gap: 8, paddingVertical: 24 }}>
+          <Ionicons name="cloud-offline-outline" size={28} color={theme.inkMuted} />
+          <Txt variant="bodyStrong">Não deu para carregar suas notas</Txt>
           <Txt variant="caption" muted style={{ textAlign: "center" }}>
-            Comece criando sua primeira nota para organizar seus pensamentos.
+            Suas notas continuam salvas. Confira a internet e tente de novo.
           </Txt>
-          <Button label="+ Criar primeira nota" compact onPress={newNote} />
+          <Button label="Tentar de novo" compact onPress={() => { setStatus("loading"); void reload(); }} />
+        </Card>
+      ) : notes.length === 0 ? (
+        <Card>
+          <EmptyState icon="document-text-outline" title="Nenhuma nota ainda" text="Comece criando sua primeira nota para organizar seus pensamentos." action={{ label: "Criar primeira nota", onPress: newNote, icon: "add" }} />
+        </Card>
+      ) : filtered.length === 0 ? (
+        <Card>
+          <EmptyState
+            icon="search-outline"
+            title={query ? `Nada encontrado para "${search.trim()}"` : "Nenhuma nota nesta pasta"}
+            text={query ? "Confira a escrita ou limpe a busca." : "Crie uma nota ou escolha outra pasta."}
+            action={query ? { label: "Limpar busca", onPress: () => setSearch("") } : { label: "Nova nota", onPress: newNote, icon: "add" }}
+          />
         </Card>
       ) : (
-        others.map(note => <NoteItem key={note.id} note={note} folder={folderNameOf(note)} onPress={() => openNote(note)} />)
+        <>
+          {fixed.length > 0 ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+              <Ionicons name="pin" size={11} color={theme.accent} />
+              <Marginalia>Fixadas</Marginalia>
+            </View>
+          ) : null}
+          {fixed.map(note => (
+            <NoteItem key={note.id} note={note} folder={folderNameOf(note)} onPress={() => openNote(note)} />
+          ))}
+          {fixed.length > 0 && others.length > 0 ? <Marginalia>Notas</Marginalia> : null}
+          {others.map(note => (
+            <NoteItem key={note.id} note={note} folder={folderNameOf(note)} onPress={() => openNote(note)} />
+          ))}
+        </>
       )}
     </Screen>
+  );
+}
+
+function FolderChip({ label, icon, active, onPress }: { label: string; icon?: keyof typeof Ionicons.glyphMap; active?: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      style={{
+        minHeight: 44,
+        paddingHorizontal: 14,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        borderRadius: 999,
+        borderWidth: 1,
+        borderColor: active ? theme.primaryBorder : theme.border,
+        backgroundColor: active ? theme.primarySoft : "transparent",
+      }}
+    >
+      {icon ? <Ionicons name={icon} size={15} color={active ? theme.primaryInk : theme.inkMuted} /> : null}
+      <Txt variant="label" color={active ? theme.primaryInk : theme.inkMuted}>
+        {label}
+      </Txt>
+    </Pressable>
   );
 }
 

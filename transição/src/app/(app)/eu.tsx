@@ -2,16 +2,17 @@ import { Columns } from "@/components/responsive";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useStore } from "@/hooks/useStore";
-import { ATTRS, TREES, attrStats, computeProgress, habitEvents, nodeCount, nodeProg, nodeState, nodeXP, type AttrId } from "@/lib/attributes";
+import { ATTRS, TREES, inkOf, attrStats, computeProgress, habitEvents, nodeCount, nodeProg, nodeState, nodeXP, type AttrId } from "@/lib/attributes";
 import { Card, EmptyState, GlassIconButton, HeroCard, ProgressBar, ProgressRing, Screen, Segmented, Txt } from "@/components/ui";
 import { BranchTree, Hub, NodeSheet, Radar, TreeLegend } from "@/components/EuViews";
 import { EuTour, tourSeen } from "@/components/EuTour";
 import { Corv } from "@/components/Corv";
-import { EuExtras } from "@/components/EuExtras";
+import { EuExtras, WeeklyFocus } from "@/components/EuExtras";
 import { Landscape } from "@/components/Landscape";
-import { fonts, useTheme } from "@/theme";
+import { useLayout } from "@/components/responsive";
+import { fonts, useTheme, withAlpha } from "@/theme";
 
 type View_ = "attrs" | "tree";
 
@@ -22,12 +23,24 @@ export default function EuScreen() {
   const comp = useMemo(() => computeProgress([...data.tasks, ...habitEvents(data.habits)]), [data.tasks, data.habits]);
   const stats = useMemo(() => attrStats(comp), [comp]);
   const [view, setView] = useState<View_>("attrs");
-  const [branch, setBranch] = useState<AttrId | null>(null);
+  // O atributo aberto vive no endereço (/eu?ramo=forca): o voltar do navegador fecha o atributo em vez de sair da aba.
+  const { ramo } = useLocalSearchParams<{ ramo?: string }>();
+  const branch = (ATTRS.find(a => a.id === ramo)?.id ?? null) as AttrId | null;
+  const setBranch = (id: AttrId) => router.push({ pathname: "/eu", params: { ramo: id } });
+  const closeBranch = () => (router.canGoBack() ? router.back() : router.replace("/eu"));
+  const layout = useLayout();
   const [node, setNode] = useState<number | null>(null);
   const [tour, setTour] = useState(false);
-  // Primeira visita: abre o tour sozinho.
+  // Primeira visita: o tour espera a apresentação do Corv terminar (dois pop-ups juntos confundem).
   useEffect(() => {
-    if (!tourSeen()) setTour(true);
+    if (tourSeen()) return;
+    const timer = setInterval(() => {
+      if (introSeen()) {
+        clearInterval(timer);
+        setTour(true);
+      }
+    }, 600);
+    return () => clearInterval(timer);
   }, []);
 
   const attr = ATTRS.find(a => a.id === branch);
@@ -41,18 +54,18 @@ export default function EuScreen() {
   if (attr) {
     const st = stats.find(s => s.attr.id === attr.id)!;
     return (
-      <Screen>
+      <Screen key={`ramo-${attr.id}`}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <GlassIconButton icon="chevron-back" label="Voltar" onPress={() => setBranch(null)} />
+          <GlassIconButton icon="chevron-back" label="Voltar" onPress={closeBranch} />
           <View style={{ flex: 1 }}>
-            <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={attr.ink}>
+            <Txt style={{ fontFamily: fonts.displaySemi, fontSize: 11, letterSpacing: 0.9, textTransform: "uppercase" }} color={inkOf(attr, theme.mode)}>
               Nível {st.level}
             </Txt>
             <Txt variant="display" numberOfLines={1}>
               {attr.name}
             </Txt>
           </View>
-          <Ionicons name={attr.icon as never} size={34} color={attr.ink} />
+          <Ionicons name={attr.icon as never} size={34} color={inkOf(attr, theme.mode)} />
         </View>
 
         <Card style={{ flexDirection: "row", gap: 8 }}>
@@ -84,11 +97,19 @@ export default function EuScreen() {
   active.sort((a, b) => b.p - a.p);
 
   return (
-    <Screen
-      title="Eu"
-      subtitle="Quem você está se tornando"
-      banner={{ height: 270, node: <Landscape art="panorama" dim={0} fadeTo={theme.bg} /> }}
-      right={<GlassIconButton icon="help-circle-outline" label="Como funciona a aba Eu" onPress={() => setTour(true)} />}>
+    <Screen key="eu" banner={{ height: 270, node: <Landscape art="panorama" dim={0.3} fadeTo={theme.bg} /> }}>
+      {/* Título próprio: o texto fica sobre a paisagem, então é branco nos dois temas (theme.onScene). */}
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Txt variant="hero" color={theme.onScene} style={layout.desktop ? { fontSize: 34, letterSpacing: -1 } : undefined} numberOfLines={1}>
+            Eu
+          </Txt>
+          <Txt variant="label" color={withAlpha(theme.onScene, 0.9)} numberOfLines={1}>
+            Quem você está se tornando
+          </Txt>
+        </View>
+        <GlassIconButton icon="help-circle-outline" label="Como funciona a aba Eu" onPress={() => setTour(true)} />
+      </View>
       <EuTour visible={tour} onClose={() => setTour(false)} />
       <View style={{ height: 150, alignItems: "center", justifyContent: "flex-end", marginTop: 4 }}>
         <Corv pose="bolso" size={150} />
@@ -117,8 +138,10 @@ export default function EuScreen() {
       <View style={{ flexDirection: "row", gap: 10 }}>
         <MiniStat icon="flame-outline" color={theme.accent} value={`${user.streak}`} label="dias seguidos" />
         <MiniStat icon="sparkles-outline" color={theme.primaryInk} value={`${totalNodes}/${ATTRS.length * 12}`} label="habilidades" />
-        <MiniStat icon="checkmark-outline" color={theme.success} value={`${totalQuests}`} label="missões" />
+        <MiniStat icon="checkmark-outline" color={theme.success} value={`${totalQuests}`} label="missões cumpridas" />
       </View>
+
+      <WeeklyFocus stats={stats} onCreate={() => router.push("/tasks?novo=1")} />
 
       <Segmented
         options={[
@@ -136,7 +159,7 @@ export default function EuScreen() {
             <Txt variant="caption" muted style={{ textAlign: "center", paddingHorizontal: 16 }}>
               {top.xp > 0 ? (
                 <>
-                  Seu foco está em <Txt variant="caption" color={top.attr.ink} style={{ fontFamily: fonts.bodyBold }}>{top.attr.name}</Txt> · {top.share}% de tudo o que você fez
+                  Seu foco está em <Txt variant="caption" color={inkOf(top.attr, theme.mode)} style={{ fontFamily: fonts.bodyBold }}>{top.attr.name}</Txt> · {top.share}% de tudo o que você fez
                 </>
               ) : (
                 "Crie tarefas com um atributo e conclua para o gráfico tomar forma."
@@ -152,7 +175,7 @@ export default function EuScreen() {
               .map(s => (
                 <Card key={s.attr.id} onPress={() => setBranch(s.attr.id)} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
                   <View style={{ width: 28, alignItems: "center" }}>
-                    <Ionicons name={s.attr.icon as never} size={24} color={s.attr.ink} />
+                    <Ionicons name={s.attr.icon as never} size={24} color={inkOf(s.attr, theme.mode)} />
                   </View>
                   <View style={{ flex: 1, gap: 8 }}>
                     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
@@ -195,13 +218,13 @@ export default function EuScreen() {
                   <Card
                     key={`${id}-${i}`}
                     onPress={() => {
-                      setBranch(id);
                       setNode(i);
+                      setBranch(id);
                     }}
                     style={{ flexDirection: "row", alignItems: "center", gap: 14 }}
                   >
                     <View style={{ width: 28, alignItems: "center" }}>
-                      <Ionicons name={a.icon as never} size={24} color={a.ink} />
+                      <Ionicons name={a.icon as never} size={24} color={inkOf(a, theme.mode)} />
                     </View>
                     <View style={{ flex: 1, gap: 7 }}>
                       <Txt variant="bodyStrong">{TREES[id][i].name}</Txt>
@@ -210,7 +233,7 @@ export default function EuScreen() {
                         {a.name} · {nodeCount(comp, id, i)}/{TREES[id][i].quests.length} missões · {nodeXP(id, i)} XP
                       </Txt>
                     </View>
-                    <Txt style={{ fontFamily: fonts.display, fontSize: 14 }} color={a.ink}>
+                    <Txt style={{ fontFamily: fonts.display, fontSize: 14 }} color={inkOf(a, theme.mode)}>
                       {Math.round(p * 100)}%
                     </Txt>
                   </Card>
@@ -230,6 +253,15 @@ export default function EuScreen() {
       <EuExtras stats={stats} />
     </Screen>
   );
+}
+
+// Apresentação do Corv (primeira abertura do app) já vista? Mesma chave de CorvMoments.
+function introSeen(): boolean {
+  try {
+    return localStorage.getItem("ascend.corv-intro-seen") === "1";
+  } catch {
+    return true;
+  }
 }
 
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {

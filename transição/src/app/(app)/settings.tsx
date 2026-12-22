@@ -1,4 +1,3 @@
-import { useLayout } from "@/components/responsive";
 import { useEffect, useState } from "react";
 import { Image, Linking, Pressable, Switch, View } from "react-native";
 import { Alert } from "@/lib/alert";
@@ -39,7 +38,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { UpgradeCard } from "@/components/ProGate";
 import { FounderBadge } from "@/components/FounderBadge";
 import { founderLabel } from "@/lib/founder";
-import { Badge, Button, Card, Divider, Input, Marginalia, Screen, SectionTitle, Sheet, Txt } from "@/components/ui";
+import { Badge, Button, Card, Divider, Input, Screen, SectionTitle, Sheet, Txt } from "@/components/ui";
 import { useTheme, useThemeToggle } from "@/theme";
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
@@ -48,7 +47,6 @@ const SUPPORT_EMAIL = "ascendprod1@gmail.com";
 
 // Porta de pages/Settings.tsx.
 export default function SettingsScreen() {
-  const layout = useLayout();
   const theme = useTheme();
   const toggleTheme = useThemeToggle();
   const mode = theme.mode;
@@ -62,6 +60,7 @@ export default function SettingsScreen() {
   const [taskAlerts, setTaskAlertsState] = useState(taskAlertsOn);
   const [pending, setPending] = useState<CancellationRequest | null>(null);
   const [showCancel, setShowCancel] = useState(false);
+  const [showProfile, setShowProfile] = useState(false);
   const [reason, setReason] = useState("");
   const [showDelete, setShowDelete] = useState(false);
   const [password, setPassword] = useState("");
@@ -137,7 +136,10 @@ export default function SettingsScreen() {
     if (name.trim() !== data.user.name) updateUserName(name.trim());
     const { error } = await supabase.from("profiles").upsert({ id: user.id, name: name.trim(), bio, avatar_url: avatar });
     if (error) notifyError("Erro ao salvar perfil", error.message);
-    else notifySuccess("Perfil salvo!");
+    else {
+      notifySuccess("Perfil salvo!");
+      setShowProfile(false);
+    }
   };
 
   const toggleAnimations = (value: boolean) => {
@@ -267,20 +269,20 @@ export default function SettingsScreen() {
   };
 
   const askDelete = () =>
-    Alert.alert("Excluir Conta", "ATENÇÃO: Esta ação é irreversível.\n\nDeseja continuar?", [
+    Alert.alert("Excluir minha conta?", "Seu perfil e todos os seus dados serão apagados. Esta ação não pode ser desfeita.", [
       { text: "Cancelar", style: "cancel" },
-      { text: "Continuar", style: "destructive", onPress: () => setShowDelete(true) },
+      { text: "Excluir conta", style: "destructive", onPress: () => setShowDelete(true) },
     ]);
 
   const confirmSignOut = () =>
-    Alert.alert("Sair", "Deseja sair da sua conta?", [
+    Alert.alert("Sair da conta?", "Você precisará entrar de novo para acessar seus dados.", [
       { text: "Cancelar", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => void signOut() },
+      { text: "Sair da conta", style: "destructive", onPress: () => void signOut() },
     ]);
 
   const link = (label: string, sub: string, icon: keyof typeof Ionicons.glyphMap, onPress: () => void) => (
-    <Pressable onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 }}>
-      <Ionicons name={icon} size={20} color={theme.primary} />
+    <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, minHeight: 44 }}>
+      <Ionicons name={icon} size={20} color={theme.primaryInk} />
       <View style={{ flex: 1 }}>
         <Txt variant="bodyStrong">{label}</Txt>
         <Txt variant="caption" muted>
@@ -292,7 +294,7 @@ export default function SettingsScreen() {
   );
 
   const toggleRow = (label: string, sub: string | undefined, value: boolean, onChange: (v: boolean) => void) => (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6, minHeight: 44 }}>
       <View style={{ flex: 1 }}>
         <Txt variant="bodyStrong">{label}</Txt>
         {sub ? (
@@ -301,65 +303,37 @@ export default function SettingsScreen() {
           </Txt>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: theme.primary, false: theme.track }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
+      <Switch value={value} onValueChange={onChange} accessibilityLabel={label} trackColor={{ true: theme.primary, false: theme.track }} thumbColor="#fff" {...({ activeThumbColor: "#fff" } as object)} />
     </View>
   );
 
+  const initial = (name.trim() || user?.email || "U").trim().charAt(0).toUpperCase();
+
   return (
     <Screen title="Configurações" narrow>
-      {layout.desktop ? null : (
-        <>
-          <Marginalia index="14">Ajustes</Marginalia>
-          <Txt muted>Ajuste o caderno ao seu jeito.</Txt>
-        </>
-      )}
-
+      {/* 1. Perfil: um cartão só; o formulário abre num pop-up. */}
       <Card tone={isPro ? "violet" : undefined}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
           {avatar ? (
-            <Image source={{ uri: avatar }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: theme.border }} />
+            <Image source={{ uri: avatar }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: theme.border }} accessibilityLabel="Sua foto" />
           ) : (
-            <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: theme.primarySolid, alignItems: "center", justifyContent: "center" }}>
               <Txt variant="h1" color="#fff">
-                {(name || "U").charAt(0).toUpperCase()}
+                {initial}
               </Txt>
             </View>
           )}
           <View style={{ flex: 1, gap: 4 }}>
             <Txt variant="h2">{name || "Usuário"}</Txt>
             <Txt variant="caption" muted numberOfLines={2}>
-              {bio || "Sem bio definida"}
+              {bio || user?.email || "Sem bio definida"}
             </Txt>
             <View style={{ alignSelf: "flex-start" }}>
               <Badge label={isPro ? "Ascend PRO" : "Ascend Free"} solid={isPro} />
             </View>
           </View>
         </View>
-      </Card>
-
-      <SectionTitle>Perfil</SectionTitle>
-      <Card>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary }} />
-          ) : (
-            <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary, backgroundColor: theme.raised, alignItems: "center", justifyContent: "center" }}>
-              <Txt variant="h2" color={theme.primaryInk}>
-                {(name.trim() || user?.email || "U").trim().charAt(0).toUpperCase()}
-              </Txt>
-            </View>
-          )}
-          <View style={{ flex: 1, gap: 4 }}>
-            <Button label="Escolher Foto" icon="image-outline" compact onPress={() => void pickPhoto()} loading={uploading} />
-            <Txt variant="caption" muted>
-              PNG, JPG ou WEBP
-            </Txt>
-          </View>
-        </View>
-        <Txt muted>{user?.email}</Txt>
-        <Input label="Nome" placeholder="Nome" value={name} onChangeText={setName} />
-        <Input label="Bio" placeholder="Sua bio" value={bio} onChangeText={setBio} multiline />
-        <Button label="Salvar Perfil" icon="save-outline" onPress={saveProfile} />
+        <Button label="Editar perfil" icon="create-outline" variant="soft" compact onPress={() => setShowProfile(true)} />
       </Card>
 
       {founder ? (
@@ -376,82 +350,8 @@ export default function SettingsScreen() {
         </Card>
       ) : null}
 
-      <SectionTitle>Aparência</SectionTitle>
-      <Card style={{ gap: 4 }}>
-        {toggleRow("Tema do caderno", mode === "dark" ? "Ledger Noturno — papel escuro" : "Day Ledger — papel diurno", mode === "dark", () => toggleTheme())}
-        <Divider />
-        {toggleRow("Animações", "Ativar efeitos visuais", animations, toggleAnimations)}
-      </Card>
-
-      <SectionTitle>Lembretes</SectionTitle>
-      <Card style={{ gap: 4 }}>
-        <Txt variant="caption" muted style={{ paddingBottom: 6 }}>
-          {remindersSupported()
-            ? "Aparecem só na bandeja de notificações do celular, sem som e sem vibrar."
-            : "Os lembretes funcionam no app instalado no celular."}
-        </Txt>
-        {toggleRow("Tarefas com horário", "Avisa na hora marcada de cada tarefa", taskAlerts, value => void toggleTaskAlerts(value))}
-        <Divider />
-        {REMINDER_KINDS.map((kind, index) => {
-          const setting = reminders[kind];
-          return (
-            <View key={kind}>
-              {index > 0 ? <Divider /> : null}
-              {toggleRow(REMINDER_INFO[kind].label, REMINDER_INFO[kind].sub, setting.on, () => void toggleReminder(kind))}
-              {setting.on ? (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 8 }}>
-                  <Txt variant="caption" muted style={{ flex: 1 }}>
-                    Todo dia às
-                  </Txt>
-                  <Pressable accessibilityLabel="Antecipar 30 minutos" onPress={() => void shiftReminder(kind, -30)} hitSlop={8}>
-                    <Ionicons name="remove-circle-outline" size={26} color={theme.primary} />
-                  </Pressable>
-                  <Txt variant="bodyStrong" style={{ minWidth: 52, textAlign: "center" }}>
-                    {formatTime(setting.hour, setting.minute)}
-                  </Txt>
-                  <Pressable accessibilityLabel="Adiar 30 minutos" onPress={() => void shiftReminder(kind, 30)} hitSlop={8}>
-                    <Ionicons name="add-circle-outline" size={26} color={theme.primary} />
-                  </Pressable>
-                </View>
-              ) : null}
-            </View>
-          );
-        })}
-      </Card>
-
-      <SectionTitle>Privacidade e Dados</SectionTitle>
-      <Card style={{ gap: 0 }}>
-        {link("Política de Privacidade", "Como protegemos seus dados", "shield-checkmark-outline", () =>
-          WEB_URL ? void Linking.openURL(`${WEB_URL}/privacy`) : undefined
-        )}
-        <Divider />
-        {link("Termos de Uso", "Regras para utilização do app", "document-outline", () =>
-          WEB_URL ? void Linking.openURL(`${WEB_URL}/terms`) : undefined
-        )}
-        <Divider />
-        {link("Solicitar meus dados", exporting ? "Gerando exportação..." : "Baixar cópia de todos os seus dados", "download-outline", () => {
-          if (!exporting) void exportData();
-        })}
-      </Card>
-      <Button label="Excluir Conta" variant="danger" icon="trash-outline" onPress={askDelete} />
-
-      <SectionTitle>Conta</SectionTitle>
-      <Card style={{ gap: 0 }}>
-        {link("Alterar senha", "Enviamos um link para o seu e-mail", "lock-closed-outline", () => void resetPassword())}
-        <Divider />
-        {link("Conquistas", "Suas medalhas e XP total", "trophy-outline", () => router.push("/achievements"))}
-      </Card>
-      <Button label="Sair da conta" variant="ghost" icon="log-out-outline" onPress={confirmSignOut} />
-
-      <SectionTitle>Conta e Suporte</SectionTitle>
-      <Card style={{ gap: 0 }}>
-        <Txt variant="caption" muted style={{ paddingBottom: 6 }}>
-          Entre em contato caso tenha dúvidas ou sugestões.
-        </Txt>
-        {link(SUPPORT_EMAIL, "Toque para enviar um e-mail", "mail-outline", () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`))}
-      </Card>
-
-      <SectionTitle>Assinatura</SectionTitle>
+      {/* 2. Plano: logo no começo, para quem vem assinar ou cancelar. */}
+      <SectionTitle>Plano</SectionTitle>
       {isPro ? (
         <Card>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -497,19 +397,119 @@ export default function SettingsScreen() {
         <UpgradeCard />
       )}
 
-      <SectionTitle>Sobre</SectionTitle>
-      <Card>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Txt>Versão do app</Txt>
+      {/* 3. Preferências */}
+      <SectionTitle>Preferências</SectionTitle>
+      <Card style={{ gap: 4 }}>
+        {toggleRow("Tema escuro", "Claro ou escuro, como preferir", mode === "dark", () => toggleTheme())}
+        <Divider />
+        {toggleRow("Animações", "Ativar efeitos visuais", animations, toggleAnimations)}
+      </Card>
+
+      <SectionTitle>Lembretes</SectionTitle>
+      <Card style={{ gap: 4 }}>
+        {!remindersSupported() ? (
+          // Na web não há como avisar: sem chaves, para ninguém ligar e não receber nada.
+          <Txt variant="label" muted>
+            Os lembretes funcionam no app instalado no celular. Aqui no navegador ainda não dá para receber avisos.
+          </Txt>
+        ) : (
+          <>
+            <Txt variant="caption" muted style={{ paddingBottom: 6 }}>
+              Aparecem só na bandeja de notificações do celular, sem som e sem vibrar.
+            </Txt>
+            {toggleRow("Tarefas com horário", "Avisa na hora marcada de cada tarefa", taskAlerts, value => void toggleTaskAlerts(value))}
+            <Divider />
+            {REMINDER_KINDS.map((kind, index) => {
+              const setting = reminders[kind];
+              return (
+                <View key={kind}>
+                  {index > 0 ? <Divider /> : null}
+                  {toggleRow(REMINDER_INFO[kind].label, REMINDER_INFO[kind].sub, setting.on, () => void toggleReminder(kind))}
+                  {setting.on ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: 8 }}>
+                      <Txt variant="caption" muted style={{ flex: 1 }}>
+                        Todo dia às
+                      </Txt>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Antecipar 30 minutos" onPress={() => void shiftReminder(kind, -30)} hitSlop={8} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                        <Ionicons name="remove-circle-outline" size={26} color={theme.primaryInk} />
+                      </Pressable>
+                      <Txt variant="bodyStrong" style={{ minWidth: 52, textAlign: "center" }}>
+                        {formatTime(setting.hour, setting.minute)}
+                      </Txt>
+                      <Pressable accessibilityRole="button" accessibilityLabel="Adiar 30 minutos" onPress={() => void shiftReminder(kind, 30)} hitSlop={8} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                        <Ionicons name="add-circle-outline" size={26} color={theme.primaryInk} />
+                      </Pressable>
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </>
+        )}
+      </Card>
+
+      {/* 4. Conta e segurança */}
+      <SectionTitle>Conta e segurança</SectionTitle>
+      <Card style={{ gap: 0 }}>
+        {link("Trocar senha", "Enviamos um link para o seu e-mail", "lock-closed-outline", () => void resetPassword())}
+        <Divider />
+        {link("Baixar meus dados", exporting ? "Gerando exportação..." : "Cópia de tudo o que você registrou", "download-outline", () => {
+          if (!exporting) void exportData();
+        })}
+        <Divider />
+        {link("Política de Privacidade", "Como protegemos seus dados", "shield-checkmark-outline", () => router.push("/privacy"))}
+        <Divider />
+        {link("Termos de Uso", "Regras para utilização do app", "document-outline", () => router.push("/terms"))}
+      </Card>
+      <Button label="Sair da conta" variant="ghost" icon="log-out-outline" onPress={confirmSignOut} />
+
+      {/* 5. Ajuda */}
+      <SectionTitle>Ajuda</SectionTitle>
+      <Card style={{ gap: 0 }}>
+        {link("Falar com o suporte", SUPPORT_EMAIL, "mail-outline", () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}`))}
+        <Divider />
+        <View style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 10 }}>
+          <Txt muted>Versão do app</Txt>
           <Txt muted>{Constants.expoConfig?.version ?? "1.0.0"}</Txt>
         </View>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          <Txt>Status</Txt>
-          <Txt variant="bodyStrong" color={theme.primary}>
-            Online
+      </Card>
+
+      {/* 6. Zona de perigo: no fim, discreta, longe do "Sair da conta". */}
+      <Pressable onPress={askDelete} accessibilityRole="button" style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12, minHeight: 44, marginTop: 8 }}>
+        <Ionicons name="trash-outline" size={20} color={theme.danger} />
+        <View style={{ flex: 1 }}>
+          <Txt variant="bodyStrong" color={theme.danger}>
+            Excluir minha conta
+          </Txt>
+          <Txt variant="caption" muted>
+            Apaga seu perfil e todos os seus dados. Não dá para desfazer.
           </Txt>
         </View>
-      </Card>
+      </Pressable>
+
+      <Sheet visible={showProfile} onClose={() => setShowProfile(false)} title="Editar perfil">
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+          {avatar ? (
+            <Image source={{ uri: avatar }} style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary }} />
+          ) : (
+            <View style={{ width: 64, height: 64, borderRadius: 32, borderWidth: 3, borderColor: theme.primary, backgroundColor: theme.raised, alignItems: "center", justifyContent: "center" }}>
+              <Txt variant="h2" color={theme.primaryInk}>
+                {initial}
+              </Txt>
+            </View>
+          )}
+          <View style={{ flex: 1, gap: 4 }}>
+            <Button label="Escolher foto" icon="image-outline" compact onPress={() => void pickPhoto()} loading={uploading} />
+            <Txt variant="caption" muted>
+              PNG, JPG ou WEBP, até 2 MB
+            </Txt>
+          </View>
+        </View>
+        <Txt muted>{user?.email}</Txt>
+        <Input label="Nome" placeholder="Nome" value={name} onChangeText={setName} />
+        <Input label="Bio" placeholder="Sua bio" value={bio} onChangeText={setBio} multiline />
+        <Button label="Salvar perfil" icon="save-outline" onPress={() => void saveProfile()} />
+      </Sheet>
 
       <Sheet visible={showCancel} onClose={() => setShowCancel(false)} title="Cancelar assinatura">
         <Txt muted>Conte o motivo (opcional). Sua solicitação será processada pela equipe.</Txt>

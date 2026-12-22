@@ -31,7 +31,7 @@ const QUICK_ADD: { label: string; icon: IconName; color: string; href: string }[
   { label: "Tarefa", icon: "checkmark-circle-outline", color: "#8b5cf6", href: "/tasks?novo=1" },
   { label: "Hábito", icon: "flame-outline", color: "#c4b5fd", href: "/habits?novo=1" },
   { label: "Meta", icon: "radio-button-on-outline", color: "#c084fc", href: "/goals?novo=1" },
-  { label: "Refeição", icon: "restaurant-outline", color: "#a78bfa", href: "/diet" },
+  { label: "Refeição", icon: "restaurant-outline", color: "#a78bfa", href: "/diet?novo=1" },
   { label: "Transação", icon: "wallet-outline", color: "#818cf8", href: "/financial?novo=1" },
   { label: "Nota", icon: "document-text-outline", color: "#ddd6fe", href: "/notes?novo=1" },
 ];
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
     height: TAB_BAR_HEIGHT - 16,
     borderRadius: (TAB_BAR_HEIGHT - 16) / 2,
   },
-  label: { fontSize: 10.5 },
+  label: { fontSize: 12 },
   add: { width: 52, height: 52, borderRadius: 26 },
   fill: { flex: 1, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 4 },

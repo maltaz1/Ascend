@@ -116,6 +116,13 @@ export default function Terms() {
       title="Termos de Uso"
       updated="21 de dezembro de 2026"
       intro="Estas são as regras para usar o Ascend. Leia com atenção antes de criar sua conta."
+      // TEXTO NOVO (resumo): revisar com o Vinicius antes de publicar. Cada linha resume as seções 2, 3, 4, 5 e 7.
+      summary={[
+        "Você precisa ter pelo menos 16 anos; entre 16 e 18, com autorização dos responsáveis.",
+        "Há um plano gratuito e um plano PRO; os limites de cada um estão descritos neste documento.",
+        "Você cancela em Configurações (ou, no Android, pelo Google Play); o acesso PRO segue até o fim do período já pago, sem reembolso de períodos pagos, exceto quando a lei exigir.",
+        "Os dados que você cria continuam sendo seus.",
+      ]}
       sections={sections}
       contactNote="Dúvidas sobre estes Termos de Uso:"
     />

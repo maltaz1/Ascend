@@ -1,7 +1,8 @@
 import { useLayout } from "@/components/responsive";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Alert } from "@/lib/alert";
+import { confirm } from "@/lib/confirm";
+import { parseMoney } from "@/lib/money";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { addTransaction, deleteTransaction } from "@/store/financial.store";
 import { formatCurrency } from "@/lib/financial";
@@ -9,33 +10,34 @@ import { getTodayString } from "@/lib/store";
 import { notifyError, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
-import { Button, Card, Input, Marginalia, Screen, Segmented, Sheet, Txt } from "@/components/ui";
-import { DonutChart, HBar } from "@/components/charts";
+import { Button, Card, HeroCard, Input, Marginalia, Screen, Segmented, Sheet, Txt } from "@/components/ui";
+import { HBar } from "@/components/charts";
 import { DateStrip } from "@/components/DateStrip";
 import { MonthCalendar } from "@/components/MonthCalendar";
 import { resolveColor, useTheme } from "@/theme";
 import { useNewParam } from "@/hooks/useNewParam";
-import { Glyph } from "@/components/Glyph";
 
 // Mesmas categorias de pages/Financial.tsx.
-const EXPENSE_CATEGORIES = [
-  { name: "Alimentação", icon: "🍔" },
-  { name: "Transporte", icon: "🚌" },
-  { name: "Moradia", icon: "🏠" },
-  { name: "Lazer & Estilo de Vida", icon: "🎮" },
-  { name: "Saúde & Bem-Estar", icon: "💪" },
-  { name: "Compras & Pessoal", icon: "🛍️" },
-  { name: "Educação", icon: "🎓" },
-  { name: "Outros / Imprevistos", icon: "🧾" },
+type IconName = keyof typeof Ionicons.glyphMap;
+const EXPENSE_CATEGORIES: { name: string; icon: IconName }[] = [
+  { name: "Alimentação", icon: "fast-food-outline" },
+  { name: "Transporte", icon: "bus-outline" },
+  { name: "Moradia", icon: "home-outline" },
+  { name: "Lazer & Estilo de Vida", icon: "game-controller-outline" },
+  { name: "Saúde & Bem-Estar", icon: "fitness-outline" },
+  { name: "Compras & Pessoal", icon: "bag-handle-outline" },
+  { name: "Educação", icon: "school-outline" },
+  { name: "Outros / Imprevistos", icon: "receipt-outline" },
 ];
-const INCOME_CATEGORIES = [
-  { name: "Salário", icon: "💰" },
-  { name: "Freelance", icon: "💻" },
-  { name: "Investimentos", icon: "📈" },
-  { name: "Outros", icon: "🧩" },
+const INCOME_CATEGORIES: { name: string; icon: IconName }[] = [
+  { name: "Salário", icon: "cash-outline" },
+  { name: "Freelance", icon: "laptop-outline" },
+  { name: "Investimentos", icon: "trending-up-outline" },
+  { name: "Outros", icon: "apps-outline" },
 ];
-const ICONS: Record<string, string> = Object.fromEntries([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.name, c.icon]));
+const ICONS: Record<string, IconName> = Object.fromEntries([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.name, c.icon]));
 const CHART_COLORS = ["var(--primary)", "#c084fc", "var(--accent)", "#a78bfa", "#ddd6fe", "#7c3aed", "#6d28d9", "#6366F1"];
+const longDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(".", "");
 
 export default function FinancialScreen() {
   return (
@@ -56,8 +58,9 @@ function Financial() {
   const theme = useTheme();
   const data = useStore();
   const [selected, setSelected] = useState(getTodayString());
-  const [chart, setChart] = useState<"bars" | "pie">("bars");
   const [showAdd, setShowAdd] = useState(false);
+  const [showCalendar, setShowCalendar] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   useNewParam(() => setShowAdd(true));
 
   const all = data.financial.transactions as Tx[];
@@ -72,6 +75,9 @@ function Financial() {
   const weekStart = new Date(ref);
   weekStart.setDate(ref.getDate() - ref.getDay());
   weekStart.setHours(0, 0, 0, 0);
+  // Compara os mesmos dias: da semana (ou do mês) até o dia escolhido, contra o mesmo trecho do período anterior.
+  const daysIntoWeek = ref.getDay() + 1;
+  const daysIntoMonth = ref.getDate();
   const inRange = (from: Date, days: number) =>
     all.filter(t => {
       const d = dateOf(t);
@@ -81,6 +87,11 @@ function Financial() {
     });
   const lastWeekStart = new Date(weekStart);
   lastWeekStart.setDate(weekStart.getDate() - 7);
+
+  const weekExpense = sum(inRange(weekStart, daysIntoWeek), "expense");
+  const lastWeekExpense = sum(inRange(lastWeekStart, daysIntoWeek), "expense");
+  const monthExpenseToDate = sum(current.filter(t => dateOf(t).getDate() <= daysIntoMonth), "expense");
+  const previousToDate = sum(previous.filter(t => dateOf(t).getDate() <= daysIntoMonth), "expense");
 
   const income = sum(current, "income");
   const expense = sum(current, "expense");
@@ -93,66 +104,67 @@ function Financial() {
     .sort((a, b) => b[1] - a[1])
     .map(([name, value], i) => ({ name, value, color: resolveColor(CHART_COLORS[i % CHART_COLORS.length], theme) }));
   const topValue = byCategory[0]?.value ?? 1;
-  // Últimos 5 lançamentos de qualquer mês (como o web).
-  const recent = [...all].sort((a, b) => dateOf(b).getTime() - dateOf(a).getTime()).slice(0, 5);
+  // Lançamentos do mês escolhido; começam em 5 e "Ver todos" abre o resto.
+  const recent = showAll ? current : current.slice(0, 5);
 
   const confirmDelete = (t: Tx) =>
-    Alert.alert("Remover transação", `Remover "${t.title}"?`, [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Confirmar",
-        style: "destructive",
-        onPress: async () => {
-          await deleteTransaction(t.id);
-          notifySuccess("Transação removida");
-        },
+    confirm({
+      title: "Remover transação",
+      message: `Remover "${t.title}" (${formatCurrency(t.amount)})?`,
+      confirmLabel: "Remover",
+      danger: true,
+      onConfirm: async () => {
+        await deleteTransaction(t.id);
+        notifySuccess("Transação removida");
       },
-    ]);
+    });
 
   return (
     <Screen split={layout.desktop ? 1 : 2}>
-      {layout.desktop ? null : (
-      <Card style={{ gap: 8, paddingVertical: 22 }}>
-        <Marginalia index="07">Movimento</Marginalia>
-        <Txt variant="hero" style={{ fontSize: 32 }}>
-          Finanças
-        </Txt>
-        <Txt muted>O caderno de entrada e saída.</Txt>
-      </Card>
-      )}
-
-      <View style={{ flexDirection: "row", borderWidth: 1, borderColor: theme.border, borderRadius: 16, backgroundColor: theme.surface }}>
-        {[
-          { label: "Entradas", value: income, color: theme.success },
-          { label: "Gastos", value: expense, color: theme.danger },
-          { label: "Saldo", value: income - expense, color: theme.primary },
-        ].map((item, i) => (
-          <View key={item.label} style={{ flex: 1, padding: 12, gap: 6, borderLeftWidth: i ? 1 : 0, borderLeftColor: theme.border }}>
-            <Txt variant="caption" muted>
-              {item.label}
+      <HeroCard>
+        <View style={{ gap: 12 }}>
+          <View style={{ gap: 2 }}>
+            <Txt variant="caption" color="#ddd6fe">
+              Saldo de {ref.toLocaleDateString("pt-BR", { month: "long" })}
             </Txt>
-            <Txt variant="mono" color={item.color} numberOfLines={1} adjustsFontSizeToFit>
-              {formatCurrency(item.value)}
+            <Txt style={{ fontSize: 34, fontWeight: "700" }} color="#fff" numberOfLines={1} adjustsFontSizeToFit>
+              {formatCurrency(income - expense)}
             </Txt>
           </View>
-        ))}
-      </View>
-
-      <Comparison label="vs. mês anterior" current={expense} previous={sum(previous, "expense")} />
-      <Comparison label="vs. semana anterior" current={sum(inRange(weekStart, 7), "expense")} previous={sum(inRange(lastWeekStart, 7), "expense")} />
-
-      <Card>
-        <MonthCalendar
-          value={selected}
-          onChange={setSelected}
-          weekLabels={["D", "S", "T", "Q", "Q", "S", "S"]}
-          selectedStyle="filled"
-          arrowColor={theme.primary}
-          dots={key => (all.some(t => t.type === "expense" && t.date.slice(0, 10) === key) ? [theme.primary] : [])}
-        />
-        <View style={{ height: 1, backgroundColor: theme.border }} />
+          <Pressable
+            onPress={() => setShowCalendar(true)}
+            accessibilityLabel={`Escolher dia. Dia atual: ${longDay(selected)}`}
+            style={{ alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 12, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }}
+          >
+            <Ionicons name="calendar-outline" size={18} color="#fff" />
+            <Txt variant="label" color="#fff">
+              {longDay(selected)}
+            </Txt>
+          </Pressable>
+        </View>
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="caption" color="#ddd6fe">
+              Entradas
+            </Txt>
+            <Txt variant="label" color="#86efac" style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
+              {formatCurrency(income)}
+            </Txt>
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt variant="caption" color="#ddd6fe">
+              Gastos
+            </Txt>
+            <Txt variant="label" color="#fca5a5" style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
+              {formatCurrency(expense)}
+            </Txt>
+          </View>
+        </View>
         <Button label="Registrar transação" icon="add" onPress={() => setShowAdd(true)} />
-      </Card>
+      </HeroCard>
+
+      <Comparison label={`vs. mês anterior (até o dia ${daysIntoMonth})`} current={monthExpenseToDate} previous={previousToDate} />
+      <Comparison label={`vs. semana anterior (${daysIntoWeek} ${daysIntoWeek === 1 ? "dia" : "dias"})`} current={weekExpense} previous={lastWeekExpense} />
 
       {byCategory.length > 0 ? (
       <Card>
@@ -161,40 +173,12 @@ function Financial() {
             <Marginalia index="08">Distribuição</Marginalia>
             <Txt variant="h2">Distribuição por categoria</Txt>
           </View>
-          <View style={{ width: 150 }}>
-            <Segmented
-              options={[
-                { value: "bars", label: "Barras", icon: "bar-chart-outline" },
-                { value: "pie", label: "Pizza", icon: "pie-chart-outline" },
-              ]}
-              value={chart}
-              onChange={setChart}
-            />
-          </View>
         </View>
-        {chart === "pie" ? (
-          <View style={{ alignItems: "center", gap: 14 }}>
-            <DonutChart slices={byCategory.map(c => ({ value: c.value, color: c.color, label: c.name }))} size={170} stroke={30} format={formatCurrency} />
-            <View style={{ alignSelf: "stretch", gap: 8 }}>
-              {byCategory.map(c => (
-                <View key={c.name} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: c.color }} />
-                  <Txt variant="label" style={{ flex: 1 }}>
-                    {c.name}
-                  </Txt>
-                  <Txt variant="mono" color={c.color}>
-                    {Math.round((c.value / expense) * 100)}%
-                  </Txt>
-                </View>
-              ))}
-            </View>
-          </View>
-        ) : (
           <View style={{ gap: 14 }}>
             {byCategory.map(c => (
               <View key={c.name} style={{ gap: 6 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                  <Glyph emoji={ICONS[c.name] ?? "🧾"} size={14} />
+                  <Ionicons name={ICONS[c.name] ?? "receipt-outline"} size={16} color={theme.inkMuted} />
                   <Txt variant="label" color={c.color} style={{ flex: 1 }} numberOfLines={1}>
                     {c.name}
                   </Txt>
@@ -208,18 +192,17 @@ function Financial() {
               </View>
             ))}
           </View>
-        )}
       </Card>
       ) : null}
 
       {recent.length > 0 ? (
       <Card>
-        <Marginalia>Lançamentos recentes</Marginalia>
+        <Marginalia>Lançamentos de {ref.toLocaleDateString("pt-BR", { month: "long" })}</Marginalia>
         {(
           recent.map(t => (
             <View key={t.id} style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 4 }}>
               <View style={{ width: 28, alignItems: "center" }}>
-                <Glyph emoji={ICONS[t.category ?? ""] ?? (t.type === "income" ? "💰" : "🧾")} size={22} />
+                <Ionicons name={ICONS[t.category ?? ""] ?? (t.type === "income" ? "cash-outline" : "receipt-outline")} size={22} color={theme.inkMuted} />
               </View>
               <View style={{ flex: 1 }}>
                 <Txt variant="bodyStrong" numberOfLines={1}>
@@ -236,16 +219,30 @@ function Financial() {
               <Txt variant="mono" muted style={{ fontSize: 11, fontWeight: "400" }}>
                 {dateOf(t).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
               </Txt>
-              <Pressable onPress={() => confirmDelete(t)} hitSlop={8} accessibilityLabel="Excluir lançamento">
-                <Ionicons name="trash-outline" size={16} color={theme.inkMuted} />
+              <Pressable onPress={() => confirmDelete(t)} accessibilityLabel={`Excluir lançamento ${t.title}`} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="trash-outline" size={18} color={theme.inkMuted} />
               </Pressable>
             </View>
           ))
         )}
+        {current.length > 5 ? <Button label={showAll ? "Ver menos" : `Ver todos (${current.length})`} variant="ghost" compact onPress={() => setShowAll(v => !v)} /> : null}
       </Card>
       ) : null}
 
-      <TransactionSheet visible={showAdd} onClose={() => setShowAdd(false)} />
+      <Sheet visible={showCalendar} onClose={() => setShowCalendar(false)} title="Escolher dia">
+        <MonthCalendar
+          value={selected}
+          onChange={d => {
+            setSelected(d);
+            setShowCalendar(false);
+          }}
+          weekLabels={["D", "S", "T", "Q", "Q", "S", "S"]}
+          selectedStyle="filled"
+          arrowColor={theme.primaryInk}
+          dots={key => (all.some(t => t.type === "expense" && t.date.slice(0, 10) === key) ? [theme.primary] : [])}
+        />
+      </Sheet>
+      <TransactionSheet visible={showAdd} onClose={() => setShowAdd(false)} initialDate={selected} />
     </Screen>
   );
 }
@@ -254,6 +251,8 @@ function Financial() {
 function Comparison({ label, current, previous }: { label: string; current: number; previous: number }) {
   const theme = useTheme();
   const delta = previous > 0 ? ((current - previous) / previous) * 100 : current > 0 ? 100 : 0;
+  // Sem gasto no período anterior não há com o que comparar: o cartão some.
+  if (previous <= 0) return null;
   const up = delta > 0;
   const color = up ? theme.danger : theme.success;
   return (
@@ -271,9 +270,7 @@ function Comparison({ label, current, previous }: { label: string; current: numb
         }}
       >
         <Txt variant="mono" color={up ? "#7e22ce" : "#6d28d9"} style={{ fontWeight: "500" }}>
-          {previous <= 0
-            ? current > 0 ? "Sem período anterior" : "Sem movimento"
-            : `${up ? "↑" : delta < 0 ? "↓" : "="} ${Math.abs(delta).toFixed(1).replace(".", ",")}% ${up ? "maior" : delta < 0 ? "menor" : "igual"}`}
+          {`${up ? "↑" : delta < 0 ? "↓" : "="} ${Math.abs(delta).toFixed(1).replace(".", ",")}% ${up ? "maior" : delta < 0 ? "menor" : "igual"}`}
         </Txt>
       </View>
       <Txt variant="mono" muted style={{ fontSize: 12, fontWeight: "400" }}>
@@ -283,17 +280,23 @@ function Comparison({ label, current, previous }: { label: string; current: numb
   );
 }
 
-function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+function TransactionSheet({ visible, onClose, initialDate }: { visible: boolean; onClose: () => void; initialDate: string }) {
   const theme = useTheme();
   const [type, setType] = useState<"income" | "expense">("expense");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState(EXPENSE_CATEGORIES[0].name);
-  const [date, setDate] = useState(getTodayString());
+  const [date, setDate] = useState(initialDate);
+  // Ao abrir, a data é o dia escolhido na tela.
+  const [wasVisible, setWasVisible] = useState(false);
+  if (visible !== wasVisible) {
+    setWasVisible(visible);
+    if (visible) setDate(initialDate);
+  }
   const [saving, setSaving] = useState(false);
 
   const categories = type === "expense" ? EXPENSE_CATEGORIES : INCOME_CATEGORIES;
-  const value = Number(amount.replace(/\./g, "").replace(",", "."));
+  const value = parseMoney(amount);
   const valid = name.trim().length > 0 && amount.trim().length > 0;
 
   const save = async () => {
@@ -310,7 +313,6 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
       setAmount("");
       setType("expense");
       setCategory(EXPENSE_CATEGORIES[0].name);
-      setDate(getTodayString());
       onClose();
     } catch (error) {
       notifyError("Erro ao salvar", error instanceof Error ? error.message : undefined);
@@ -334,6 +336,11 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
       />
       <Input label="Descrição" value={name} onChangeText={setName} placeholder="Ex: Almoço no restaurante" />
       <Input label="Valor" value={amount} onChangeText={setAmount} placeholder="0,00" keyboardType="decimal-pad" />
+      {amount.trim() ? (
+        <Txt variant="caption" muted>
+          {value > 0 ? `Entendi como ${formatCurrency(value)}` : "Não entendi o valor. Use números, vírgula ou ponto nos centavos."}
+        </Txt>
+      ) : null}
       <Marginalia>Categoria</Marginalia>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
         {categories.map(c => (
@@ -341,15 +348,16 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
             key={c.name}
             onPress={() => setCategory(c.name)}
             style={{
-              paddingHorizontal: 10,
-              paddingVertical: 7,
+              paddingHorizontal: 12,
+              minHeight: 44,
+              justifyContent: "center",
               borderRadius: 10,
               borderWidth: 1,
               borderColor: category === c.name ? theme.primaryBorder : theme.border,
               backgroundColor: category === c.name ? theme.primarySoft : "transparent",
             }}
           >
-            <Txt variant="label">
+            <Txt variant="label" color={category === c.name ? theme.primaryInk : undefined}>
               {c.name}
             </Txt>
           </Pressable>
@@ -357,6 +365,11 @@ function TransactionSheet({ visible, onClose }: { visible: boolean; onClose: () 
       </View>
       <Marginalia>Data</Marginalia>
       <DateStrip value={date} onChange={setDate} daysBefore={30} daysAfter={30} />
+      {!valid ? (
+        <Txt variant="caption" muted>
+          {!name.trim() && !amount.trim() ? "Informe um valor e uma descrição." : !amount.trim() ? "Informe um valor." : "Informe uma descrição."}
+        </Txt>
+      ) : null}
       <Button label="Registrar transação" onPress={save} loading={saving} disabled={!valid} />
     </Sheet>
   );

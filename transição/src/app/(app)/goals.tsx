@@ -2,14 +2,13 @@ import { useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { createGoal } from "@/store/goals.store";
-import type { Goal } from "@/lib/store";
 import { FREE_LIMITS } from "@/config/planLimits";
-import { notifyError, notifyInfo } from "@/lib/notifications";
+import { notifyError, notifyInfo, notifySuccess } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { useAuth } from "@/hooks/useAuth";
-import { Button, Card, Input, Marginalia, Metric, Screen, Segmented, Sheet, Txt } from "@/components/ui";
-import { LongTermGoalCard, WeeklyGoalCard, weeklyDays } from "@/components/rows";
-import { COMMON_FREQUENCIES, countActiveWeeklyGoals, getWeekConsistencyAverage, type WeeklyGoal } from "@/lib/weeklyGoals";
+import { Button, EmptyState, Input, Marginalia, Screen, Segmented, Sheet, Txt } from "@/components/ui";
+import { LongTermGoalCard, WeeklyGoalCard } from "@/components/rows";
+import { COMMON_FREQUENCIES } from "@/lib/weeklyGoals";
 import { fonts, resolveColor, useTheme } from "@/theme";
 import { Grid, useLayout } from "@/components/responsive";
 import { useNewParam } from "@/hooks/useNewParam";
@@ -20,23 +19,6 @@ const EMOJIS = ["📚", "🏃", "💼", "💰", "🎯", "💪", "🧘", "✈", "
 const COLORS = ["var(--primary)", "var(--accent)", "#a78bfa", "#6d28d9", "#c084fc", "#ddd6fe", "#9333ea", "#6B7280"];
 
 type LongFilter = "all" | "ongoing" | "completed";
-
-function toWeekly(goal: Goal, days: boolean[]): WeeklyGoal {
-  return {
-    id: goal.id,
-    title: goal.title,
-    emoji: goal.emoji,
-    color: goal.color,
-    targetFrequency: goal.targetFrequency ?? 1,
-    daysCompletedWeek: days,
-    weekStart: goal.weekStart ?? null,
-    streak: goal.streak ?? 0,
-    recordStreak: goal.recordStreak ?? 0,
-    linkedHabitId: goal.linkedHabitId ?? null,
-    weeklyHistory: goal.weeklyHistory ?? [],
-    createdAt: goal.createdAt,
-  };
-}
 
 // Porta de pages/Goals.tsx ("Livro de objetivos").
 export default function GoalsScreen() {
@@ -51,43 +33,21 @@ export default function GoalsScreen() {
   const weekly = data.goals.filter(g => g.type === "semanal").sort((a, b) => a.title.localeCompare(b.title));
   const longTerm = data.goals.filter(g => !g.type || g.type === "longo_prazo");
   const longFiltered = longTerm.filter(g => (filter === "ongoing" ? !g.completedAt : filter === "completed" ? !!g.completedAt : true));
-  const asWeekly = weekly.map(g => toWeekly(g, weeklyDays(g, data.habits)));
-  const consistency = getWeekConsistencyAverage(asWeekly);
-  const active = countActiveWeeklyGoals(asWeekly);
-  const streakTotal = weekly.reduce((s, g) => s + (g.streak ?? 0), 0);
 
   return (
-    <Screen right={layout.desktop ? <Button label="Nova Meta" icon="add" onPress={() => setShowNew(true)} /> : undefined}>
-      {layout.desktop ? null : (
-      <View style={{ gap: 10, paddingTop: 4 }}>
-        <Marginalia>Metas · Livro de objetivos</Marginalia>
-        <Txt variant="hero">O que você quer conquistar.</Txt>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <Txt muted style={{ flex: 1, lineHeight: 20 }}>
-            Metas anotadas a tinta: semanal, de longo prazo e tudo que fica pelo caminho.
-          </Txt>
-          <Button label="Nova Meta" icon="add" onPress={() => setShowNew(true)} />
+    <Screen right={layout.desktop ? <Button label="Nova meta" icon="add" onPress={() => setShowNew(true)} /> : undefined}>
+      <View style={{ gap: 4, marginTop: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+          <Txt variant="h2">Metas semanais</Txt>
+          {layout.desktop ? null : <Button label="Nova meta" icon="add" compact onPress={() => setShowNew(true)} />}
         </View>
-      </View>
-      )}
-
-      <View style={{ gap: 4, marginTop: 8 }}>
-        <Marginalia index="01">Semanais</Marginalia>
-        <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-          <Txt variant="h2">Metas Semanais</Txt>
-          <Txt variant="caption" muted>
-            Resets a cada segunda-feira
-          </Txt>
-        </View>
+        <Txt variant="caption" muted>
+          Recomeça toda segunda
+        </Txt>
       </View>
 
       {weekly.length > 0 ? (
         <>
-          <View style={{ flexDirection: "row", gap: 10 }}>
-            <Metric label="Consistência" value={`${consistency}%`} />
-            <Metric label="Ativas" value={String(active)} />
-            <Metric label="Streak" value={String(streakTotal)} />
-          </View>
           <Grid min={400} gap={16}>
             {weekly.map(goal => (
               <WeeklyGoalCard key={goal.id} goal={goal} habits={data.habits} />
@@ -95,18 +55,15 @@ export default function GoalsScreen() {
           </Grid>
         </>
       ) : (
-        <EmptySection
-          icon="flash-outline"
+        <EmptyState
           title="Nenhuma meta semanal"
-          subtitle="Crie metas que resetam toda semana para construir novos hábitos e consistência."
-          actionLabel="Criar Meta Semanal"
-          onAction={() => setShowNew(true)}
+          text="Crie metas que recomeçam toda semana para construir novos hábitos."
+          action={{ label: "Criar meta semanal", icon: "add", onPress: () => setShowNew(true) }}
         />
       )}
 
-      <View style={{ gap: 4, marginTop: 8 }}>
-        <Marginalia index="02">Longo prazo</Marginalia>
-        <Txt variant="h2">Metas de Longo Prazo</Txt>
+      <View style={{ marginTop: 8 }}>
+        <Txt variant="h2">Metas de longo prazo</Txt>
       </View>
       <Segmented
         kind="stamp"
@@ -119,12 +76,10 @@ export default function GoalsScreen() {
         onChange={setFilter}
       />
       {longFiltered.length === 0 ? (
-        <EmptySection
-          icon="rocket-outline"
+        <EmptyState
           title="Nenhuma meta de longo prazo"
-          subtitle="Defina objetivos grandes e acompanhe seu progresso passo a passo."
-          actionLabel="Criar Meta"
-          onAction={() => setShowNew(true)}
+          text="Defina objetivos grandes e acompanhe seu progresso passo a passo."
+          action={{ label: "Criar meta", icon: "add", onPress: () => setShowNew(true) }}
         />
       ) : (
         <Grid min={400} gap={16}>
@@ -136,32 +91,6 @@ export default function GoalsScreen() {
 
       <NewGoalSheet visible={showNew} onClose={() => setShowNew(false)} isPro={isPro} weeklyCount={weekly.length} longCount={longTerm.length} />
     </Screen>
-  );
-}
-
-function EmptySection({
-  icon,
-  title,
-  subtitle,
-  actionLabel,
-  onAction,
-}: {
-  icon: keyof typeof Ionicons.glyphMap;
-  title: string;
-  subtitle: string;
-  actionLabel: string;
-  onAction: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Card style={{ alignItems: "center", gap: 10, paddingVertical: 28, borderStyle: "dashed" }}>
-      <Ionicons name={icon} size={32} color={theme.primary} />
-      <Txt variant="h3">{title}</Txt>
-      <Txt variant="caption" muted style={{ textAlign: "center", maxWidth: 300 }}>
-        {subtitle}
-      </Txt>
-      <Button label={actionLabel} icon="add" compact onPress={onAction} />
-    </Card>
   );
 }
 
@@ -210,6 +139,7 @@ function NewGoalSheet({
       notifyError("Erro ao criar meta", error);
       return;
     }
+    notifySuccess("Meta criada!");
     setTitle("");
     setSteps([""]);
     setHabitId(null);
@@ -226,7 +156,7 @@ function NewGoalSheet({
   });
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Nova Meta">
+    <Sheet visible={visible} onClose={onClose} title="Nova meta">
       <Marginalia>Tipo de Meta</Marginalia>
       <View style={{ flexDirection: "row", gap: 10 }}>
         {(
@@ -251,12 +181,16 @@ function NewGoalSheet({
         })}
       </View>
 
+      <Input label="Título" placeholder="Ex: Aprender React" value={title} onChangeText={setTitle} />
+
       <Marginalia>Ícone</Marginalia>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-        {EMOJIS.map(item => (
+        {EMOJIS.map((item, index) => (
           <Pressable
             key={item}
             onPress={() => setEmoji(item)}
+            accessibilityRole="button"
+            accessibilityLabel={`Ícone ${index + 1}`}
             style={{
               width: 40,
               height: 40,
@@ -275,17 +209,16 @@ function NewGoalSheet({
 
       <Marginalia>Cor da tinta</Marginalia>
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-        {COLORS.map(item => (
+        {COLORS.map((item, index) => (
           <Pressable
             key={item}
             onPress={() => setColor(item)}
-            accessibilityLabel={`Cor ${item}`}
+            accessibilityRole="button"
+            accessibilityLabel={`Cor ${index + 1}`}
             style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: resolveColor(item, theme), borderWidth: color === item ? 3 : 0, borderColor: theme.ink }}
           />
         ))}
       </View>
-
-      <Input label="Título" placeholder="Ex: Aprender React" value={title} onChangeText={setTitle} />
 
       {type === "semanal" ? (
         <>
@@ -335,7 +268,7 @@ function NewGoalSheet({
         </>
       )}
 
-      <Button label="Criar Meta" onPress={handleSave} loading={saving} disabled={!title.trim()} />
+      <Button label="Criar meta" onPress={handleSave} loading={saving} disabled={!title.trim()} />
     </Sheet>
   );
 }

@@ -7,6 +7,7 @@ import { logger } from "@/lib/logger";
 import { identifyPurchaser, resetPurchaser } from "@/lib/purchases";
 import { syncFounder } from "@/lib/founder";
 import { clearReminders } from "@/lib/reminders";
+import { clearActiveWorkout } from "@/lib/activeWorkout";
 import { DEMO_USER, IS_DEMO, seedDemoData } from "@/demo";
 import {
   _data,
@@ -177,6 +178,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     stopRealtimeSync();
     void clearReminders();
+    clearActiveWorkout();
     await safeSignOut();
   };
 

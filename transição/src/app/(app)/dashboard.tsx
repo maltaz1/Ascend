@@ -1,4 +1,4 @@
-import { Grid } from "@/components/responsive";
+import { router } from "expo-router";
 import { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -15,17 +15,13 @@ import {
 } from "@/utils/analytics";
 import { useStore } from "@/hooks/useStore";
 import { useAuth } from "@/hooks/useAuth";
-import { Card, Marginalia, Metric, ProgressBar, ProgressRing, Screen, Txt } from "@/components/ui";
+import { Card, Marginalia, ProgressBar, ProgressRing, Screen, Segmented, Txt } from "@/components/ui";
 import { AreaChart, BarChart, DonutChart, Legend } from "@/components/charts";
 import { Expandable, SubPanel } from "@/components/Expandable";
 import { fonts, resolveColor, useTheme } from "@/theme";
 
-const MILESTONES = [
-  { at: 100, label: "Centurião", color: "#c4b5fd" },
-  { at: 30, label: "Mensal", color: "#8b5cf6" },
-  { at: 7, label: "Semana", color: "#a78bfa" },
-  { at: 3, label: "Trio", color: "#ddd6fe" },
-];
+type Period = "week" | "month" | "year";
+
 const MONTH_SHORT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
 // Porta de pages/Dashboard.tsx.
@@ -33,18 +29,13 @@ export default function DashboardScreen() {
   const theme = useTheme();
   const data = useStore();
   const { isPro } = useAuth();
-  const { tasks, habits, user } = data;
+  const { tasks, habits } = data;
   const today = getTodayString();
   const [heatSel, setHeatSel] = useState<string | null>(null);
+  const [period, setPeriod] = useState<Period>("week");
 
-  const completedToday = tasks.filter(t => t.completed && t.date === today).length;
-  const todayTotal = tasks.filter(t => t.date === today).length;
-  const habitsToday = habits.filter(h => h.completedDates.includes(today)).length;
   const overdue = tasks.filter(t => !t.completed && t.date < today).length;
   const globalStreak = getGlobalStreak(tasks, habits);
-  const milestone = MILESTONES.find(m => globalStreak >= m.at);
-  let totalXP = user.xp;
-  for (let l = 1; l < user.level; l++) totalXP += l * 100;
 
   const countOn = (ds: string) => ({
     tasks: tasks.filter(t => t.completed && t.date === ds).length,
@@ -122,49 +113,102 @@ export default function DashboardScreen() {
   const income = monthTx.filter(t => t.type === "income").reduce((s, t) => s + t.amount, 0);
   const expense = monthTx.filter(t => t.type === "expense").reduce((s, t) => s + t.amount, 0);
 
+  const periodSeries = [
+    { key: "tasks", label: "Tarefas", color: theme.primary },
+    { key: "habits", label: "Hábitos", color: "#a78bfa" },
+  ];
+  const downTone = theme.inkMuted;
+
   return (
-    <Screen split={3}>
-      <Card style={{ gap: 10, paddingVertical: 22 }}>
-        <Marginalia index="01">Painel de nível</Marginalia>
-        <Txt variant="hero" style={{ fontSize: 32 }}>
-          Seu dia, anotado.
-        </Txt>
-        <Txt muted>
-          {user.name || "Você"} — nível {user.level}
-        </Txt>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", marginTop: 12 }}>
-          <Txt variant="marginalia">NV {user.level}</Txt>
-          <Txt variant="marginalia" color={theme.primary}>
-            {user.xp} / {user.level * 100} XP
-          </Txt>
+    <Screen split={3} title="Desempenho" subtitle="Como você tem ido ao longo do tempo">
+      {overdue > 0 ? (
+        <Pressable
+          onPress={() => router.push("/tasks?filtro=atrasadas")}
+          accessibilityRole="button"
+          accessibilityLabel={`${overdue} ${overdue === 1 ? "tarefa atrasada" : "tarefas atrasadas"}. Abrir em Tarefas`}
+          style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, padding: 14, borderRadius: 20, backgroundColor: theme.surface, borderWidth: 1, borderColor: theme.border }}
+        >
+          <Ionicons name="alert-circle-outline" size={22} color={theme.primaryInk} />
+          <View style={{ flex: 1 }}>
+            <Txt variant="bodyStrong">
+              {overdue} {overdue === 1 ? "tarefa atrasada" : "tarefas atrasadas"}
+            </Txt>
+            <Txt variant="caption" muted>
+              Toque para ver em Tarefas
+            </Txt>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={theme.inkMuted} />
+        </Pressable>
+      ) : null}
+
+      <Card>
+        <Marginalia>Tendência</Marginalia>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <ProgressRing percent={trend.currentRate} size={84} stroke={7} color={trend.direction === "down" ? downTone : theme.success}>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 18 }}>{trend.currentRate}%</Txt>
+          </ProgressRing>
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt variant="label" muted>
+              Últimos 7 dias vs 7 dias anteriores
+            </Txt>
+            <Txt variant="h3" color={trend.direction === "down" ? theme.ink : theme.primaryInk}>
+              {trend.direction === "down" ? "▼" : "▲"} {Math.abs(trend.delta)} pontos ({trend.previousRate}% → {trend.currentRate}%)
+            </Txt>
+            <Txt variant="caption" muted>
+              Comparação da taxa de conclusão entre as duas janelas
+            </Txt>
+          </View>
         </View>
-        <ProgressBar percent={(user.xp / (user.level * 100)) * 100} />
       </Card>
 
-      <Grid min={165} gap={12}>
-        <Metric index="02" label="XP" value={String(totalXP)} caption="Experiência total" sub={`Nível ${user.level}`} subColor={theme.primary} />
-        <Metric index="03" label="Tarefas" value={String(completedToday)} caption="Concluídas hoje" sub={`${todayTotal} no caderno de hoje`} subColor={theme.success} />
-        <Metric index="04" label="Hábitos" value={String(habitsToday)} caption="Marcados hoje" sub="hábitos concluídos" subColor="#c4b5fd" />
-        <Metric index="05" label="Dívidas" value={String(overdue)} caption="Tarefas atrasadas" sub="pendentes de anotação" subColor={theme.primary} />
-      </Grid>
+      <Expandable icon="bulb-outline" title="Análises" subtitle="O que o app percebeu no seu desempenho" defaultOpen>
+        {insights.length === 0 ? (
+          <Txt muted>Continue registrando suas atividades para receber análises.</Txt>
+        ) : (
+          insights.map((insight, i) => (
+            <View key={i} style={{ gap: 2 }}>
+              <Txt variant="h3" color={resolveColor(insight.color, theme)}>
+                {insight.title}
+              </Txt>
+              <Txt variant="label" muted>
+                {insight.detail}
+              </Txt>
+            </View>
+          ))
+        )}
+      </Expandable>
 
-      <Card style={{ flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 14 }}>
-        <Ionicons name="flame-outline" size={16} color={theme.accent} />
-        <Txt style={{ fontFamily: fonts.display, fontSize: 22 }} color={theme.accent}>
-          {globalStreak}
-        </Txt>
-        <Txt variant="label" muted>
-          dias seguidos
-        </Txt>
-        {milestone ? (
-          <Txt style={{ fontFamily: fonts.bodyBold, fontSize: 10, letterSpacing: 0.8 }} color={milestone.color}>
-            · {milestone.label.toUpperCase()}
-          </Txt>
-        ) : null}
+      <Card>
+        <Marginalia>Atividade</Marginalia>
+        <Segmented
+          options={[
+            { value: "week", label: "Semana" },
+            { value: "month", label: "Mês" },
+            { value: "year", label: "Ano" },
+          ]}
+          value={period}
+          onChange={setPeriod}
+        />
+        {period === "week" ? (
+          <BarChart data={weeklyData} tooltipTitle={d => String(d.full)} series={periodSeries} highlightIndex={todayIdx} />
+        ) : period === "month" ? (
+          <AreaChart data={monthLine} tooltipTitle={d => String(d.full)} series={periodSeries} height={190} />
+        ) : (
+          <AreaChart data={yearLine} series={periodSeries} height={190} />
+        )}
       </Card>
 
-      <Expandable icon="calendar-outline" title="Atividade — Últimos 90 dias" subtitle="Registros diários e evolução mensal" defaultOpen>
-        <SubPanel label="06A — Heatmap diário">
+      <Card>
+        <Marginalia>Dia da semana</Marginalia>
+        <BarChart
+          data={bestDays.map(d => ({ label: d.day, completed: d.completed }))}
+          series={[{ key: "completed", label: "Concluídas", color: theme.primary }]}
+          highlightIndex={todayIdx}
+        />
+      </Card>
+
+      <Expandable icon="calendar-outline" title="Atividade em 90 dias" subtitle="Cada quadrado é um dia; mais forte = mais coisas feitas">
+        <SubPanel label="Dia a dia">
           <View style={{ flexDirection: "row", gap: 3, justifyContent: "center" }}>
             {heatmap.weeks.map((week, wi) => (
               <View key={wi} style={{ gap: 3 }}>
@@ -196,10 +240,10 @@ export default function DashboardScreen() {
                   <Txt variant="bodyStrong" style={{ flex: 1 }}>
                     {new Date(`${heatSel}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })}
                   </Txt>
-                  <Txt variant="caption" color={theme.primary} style={{ fontFamily: fonts.bodyBold }}>
+                  <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodyBold }}>
                     {c.tasks} tarefas
                   </Txt>
-                  <Txt variant="caption" color="#a78bfa" style={{ fontFamily: fonts.bodyBold }}>
+                  <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodyBold }}>
                     {c.habits} hábitos
                   </Txt>
                 </View>
@@ -222,97 +266,10 @@ export default function DashboardScreen() {
             </Txt>
           </View>
         </SubPanel>
-        <SubPanel label="06B — Evolução · 12 meses">
-          <AreaChart
-            data={yearLine}
-            series={[
-              { key: "tasks", label: "Tarefas", color: theme.primary },
-              { key: "habits", label: "Hábitos", color: "#a78bfa" },
-            ]}
-            height={180}
-          />
-        </SubPanel>
       </Expandable>
 
       <Card>
-        <Marginalia index="07">Linha do mês</Marginalia>
-        <AreaChart
-          data={monthLine}
-          tooltipTitle={d => String(d.full)}
-          series={[
-            { key: "tasks", label: "Tarefas", color: theme.primary },
-            { key: "habits", label: "Hábitos", color: "#a78bfa" },
-          ]}
-          height={190}
-        />
-      </Card>
-
-      <Card>
-        <Marginalia index="08">Semana</Marginalia>
-        <BarChart
-          data={weeklyData}
-          tooltipTitle={d => String(d.full)}
-          series={[
-            { key: "tasks", label: "Tarefas", color: theme.primary },
-            { key: "habits", label: "Hábitos", color: "#a78bfa" },
-          ]}
-          highlightIndex={todayIdx}
-        />
-      </Card>
-
-      <Expandable icon="bulb-outline" title="Insights" subtitle="Análises automáticas do seu desempenho" defaultOpen>
-        {insights.length === 0 ? (
-          <Txt muted>Continue registrando suas atividades para receber análises.</Txt>
-        ) : (
-          insights.map((insight, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 14 }}>
-              <Txt variant="marginalia" style={{ width: 24, marginTop: 3 }}>
-                {`0.${i + 1}`}
-              </Txt>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Txt variant="h3" color={resolveColor(insight.color, theme)}>
-                  {insight.title}
-                </Txt>
-                <Txt variant="label" muted>
-                  {insight.detail}
-                </Txt>
-              </View>
-            </View>
-          ))
-        )}
-      </Expandable>
-
-      <Card>
-        <Marginalia index="11">Tendência</Marginalia>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          <ProgressRing percent={trend.currentRate} size={84} stroke={7} color={trend.direction === "down" ? theme.danger : theme.success}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 18 }}>{trend.currentRate}%</Txt>
-          </ProgressRing>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Txt variant="label" muted>
-              Últimos 7 dias vs 7 dias anteriores
-            </Txt>
-            <Txt variant="h3" color={trend.direction === "down" ? theme.danger : theme.success}>
-              {trend.direction === "down" ? "▼" : "▲"} {Math.abs(trend.delta)} pontos ({trend.previousRate}% → {trend.currentRate}%)
-            </Txt>
-            <Txt variant="caption" muted>
-              Comparação da taxa de conclusão entre as duas janelas
-            </Txt>
-          </View>
-        </View>
-      </Card>
-
-      <Card>
-        <Marginalia index="12">Dia da semana</Marginalia>
-        <BarChart
-          data={bestDays.map(d => ({ label: d.day, completed: d.completed }))}
-          series={[{ key: "completed", label: "Concluídas", color: theme.primary }]}
-          highlightIndex={todayIdx}
-        />
-      </Card>
-
-      <Card>
-        <Marginalia index="13">Prioridades</Marginalia>
+        <Marginalia>Prioridades</Marginalia>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
           <DonutChart
             size={110}
@@ -327,7 +284,7 @@ export default function DashboardScreen() {
       </Card>
 
       <Card>
-        <Marginalia index="14">Aderência aos hábitos</Marginalia>
+        <Marginalia>Aderência aos hábitos</Marginalia>
         {adherence.length === 0 ? (
           <Txt muted>Nenhum hábito ainda.</Txt>
         ) : (
@@ -335,7 +292,7 @@ export default function DashboardScreen() {
             <View key={h.name} style={{ gap: 6 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
                 <Txt variant="label">{h.name}</Txt>
-                <Txt variant="mono" color={theme.accent}>
+                <Txt variant="mono" color={theme.primaryInk}>
                   {Math.round(h.rate)}% {h.trend === "up" ? "↑" : h.trend === "down" ? "↓" : ""}
                 </Txt>
               </View>
@@ -347,7 +304,7 @@ export default function DashboardScreen() {
 
       {isPro && (
         <Card>
-          <Marginalia index="15">Finanças</Marginalia>
+          <Marginalia>Finanças do mês</Marginalia>
           <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
             <View>
               <Txt variant="caption" muted>
@@ -361,7 +318,7 @@ export default function DashboardScreen() {
               <Txt variant="caption" muted>
                 Despesas do mês
               </Txt>
-              <Txt variant="mono" color={theme.danger} style={{ fontSize: 16 }}>
+              <Txt variant="mono" style={{ fontSize: 16 }}>
                 {formatCurrency(expense)}
               </Txt>
             </View>

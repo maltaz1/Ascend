@@ -33,7 +33,7 @@ export const SECTIONS: SectionInfo[] = [
   { id: "habits", label: "Hábitos", icon: "flame-outline", href: "/habits" },
   { id: "tasks", label: "Tarefas", icon: "checkbox-outline", href: "/tasks" },
   { id: "goals", label: "Metas", icon: "radio-button-on-outline", href: "/goals" },
-  { id: "dashboard", label: "Dashboard", icon: "grid-outline", href: "/dashboard" },
+  { id: "dashboard", label: "Desempenho", icon: "grid-outline", href: "/dashboard" },
   { id: "academy", label: "Academia", icon: "barbell-outline", href: "/academy" },
   { id: "diet", label: "Dieta", icon: "nutrition-outline", href: "/diet" },
   { id: "financial", label: "Financeiro", icon: "logo-usd", href: "/financial" },

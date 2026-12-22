@@ -95,14 +95,14 @@ function monotonePath(points: { x: number; y: number }[]): string {
   return d;
 }
 
-function Grid({ width, height, max, ticks = 4 }: { width: number; height: number; max: number; ticks?: number }) {
+function Grid({ width, height, max, min = 0, ticks = 4 }: { width: number; height: number; max: number; min?: number; ticks?: number }) {
   const theme = useTheme();
   const chartH = height - PAD.top - PAD.bottom;
   return (
     <G>
       {Array.from({ length: ticks + 1 }, (_, i) => {
-        const v = (max / ticks) * i;
-        const y = PAD.top + chartH - (v / max) * chartH;
+        const v = min + ((max - min) / ticks) * i;
+        const y = PAD.top + chartH - ((v - min) / (max - min || 1)) * chartH;
         return (
           <G key={i}>
             <Line x1={PAD.left} x2={width - PAD.right} y1={y} y2={y} stroke={theme.border} strokeDasharray="3 3" />
@@ -209,11 +209,14 @@ export function AreaChart({
   dots = false,
   format = defaultFormat,
   tooltipTitle,
+  autoMin = false,
 }: {
   data: Datum[];
   series: Series[];
   height?: number;
   dots?: boolean;
+  /** Eixo vertical próximo dos valores (em vez de começar no zero): mostra variações pequenas, como a carga subindo de 50 para 58 kg. */
+  autoMin?: boolean;
   format?: Formatter;
   tooltipTitle?: (d: Datum, index: number) => string;
 }) {
@@ -225,13 +228,25 @@ export function AreaChart({
   const targetMax = niceMax(Math.max(0, ...raw));
   // A linha "cresce" ao abrir e desliza até os valores novos quando os dados mudam.
   const tweened = useTween([...raw, targetMax]);
-  const max = tweened[raw.length] || targetMax;
+  let max = tweened[raw.length] || targetMax;
+  let axisMin = 0;
+  let axisMax = targetMax;
+  if (autoMin && raw.length > 0) {
+    const hi0 = Math.max(...raw);
+    const lo0 = Math.min(...raw);
+    const range = hi0 - lo0 || hi0 * 0.1 || 1;
+    const step0 = niceMax(range / 3);
+    axisMin = Math.max(0, Math.floor((lo0 - range * 0.15) / step0) * step0);
+    const step = niceMax((hi0 + range * 0.1 - axisMin) / 4);
+    axisMax = axisMin + step * 4;
+    max = axisMax;
+  }
   const valueAt = (i: number, j: number) => tweened[i * series.length + j] ?? 0;
   const chartW = width - PAD.left - PAD.right;
   const chartH = height - PAD.top - PAD.bottom;
   const step = data.length > 1 ? chartW / (data.length - 1) : 0;
   const x = (i: number) => PAD.left + i * step;
-  const y = (v: number) => PAD.top + chartH - (v / max) * chartH;
+  const y = (v: number) => PAD.top + chartH - ((v - axisMin) / (max - axisMin || 1)) * chartH;
   const labelEvery = Math.max(1, Math.ceil(data.length / 7));
   const current = active !== null && active < data.length ? data[active] : null;
 
@@ -249,7 +264,7 @@ export function AreaChart({
                   </LinearGradient>
                 ))}
               </Defs>
-              <Grid width={width} height={height} max={targetMax} />
+              <Grid width={width} height={height} max={axisMax} min={axisMin} />
               {current && <Line x1={x(active!)} x2={x(active!)} y1={PAD.top} y2={PAD.top + chartH} stroke={theme.inkMuted} strokeDasharray="4 3" />}
               {series.map((s, j) => {
                 const pts = data.map((_, i) => ({ x: x(i), y: y(valueAt(i, j)) }));

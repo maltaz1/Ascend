@@ -3,7 +3,7 @@ import { Share, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useStore } from "@/hooks/useStore";
 import { notifyInfo } from "@/lib/notifications";
-import { ATTRS, attrOf, parseTag, taskAttrXP, type AttrId, type AttrStat } from "@/lib/attributes";
+import { ATTRS, attrOf, inkOf, parseTag, taskAttrXP, type AttrId, type AttrStat } from "@/lib/attributes";
 import { toYYYYMMDD } from "@/store/utils";
 import type { AppData, Task } from "@/store/types";
 import { Button, Card, HeroCard, ProgressBar, Txt } from "./ui";
@@ -27,7 +27,8 @@ function weekStart(offset: number) {
   return now;
 }
 
-function buildWeek(data: AppData, offset: number): Week {
+// `upTo`: último dia (0 = segunda) que entra na conta; serve para comparar só até o mesmo dia da semana passada.
+function buildWeek(data: AppData, offset: number, upTo = 6): Week {
   const start = weekStart(offset);
   const keys = Array.from({ length: 7 }, (_, i) => {
     const d = new Date(start);
@@ -40,7 +41,7 @@ function buildWeek(data: AppData, offset: number): Week {
 
   for (const t of data.tasks) {
     const i = idx.get(t.date);
-    if (i === undefined || !t.completed) continue;
+    if (i === undefined || i > upTo || !t.completed) continue;
     days[i].tasks += 1;
     const tag = parseTag(t.category);
     if (tag) {
@@ -53,7 +54,7 @@ function buildWeek(data: AppData, offset: number): Week {
     const tag = parseTag(h.category);
     for (const date of h.completedDates) {
       const i = idx.get(date);
-      if (i === undefined) continue;
+      if (i === undefined || i > upTo) continue;
       days[i].habits += 1;
       if (tag) {
         days[i].xp += 16;
@@ -72,18 +73,28 @@ function buildWeek(data: AppData, offset: number): Week {
 }
 
 const WEEKDAY = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const WEEKDAY_LONG = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+const todayIndex = () => (new Date().getDay() + 6) % 7;
 
+// Compara com a semana passada ATÉ O MESMO DIA. Quando está atrás, não pune: mostra só o que já foi feito.
 function Delta({ now, before, unit }: { now: number; before: number; unit?: string }) {
   const theme = useTheme();
   const diff = now - before;
-  if (before === 0 && now === 0) return <Txt variant="caption" muted>sem registro nas duas semanas</Txt>;
-  const up = diff >= 0;
+  const day = WEEKDAY_LONG[todayIndex()];
+  if (before === 0 && now === 0) return <Txt variant="caption" muted>sem registro nesta semana nem na passada</Txt>;
+  if (diff <= 0)
+    return (
+      <Txt variant="caption" muted>
+        {now}
+        {unit ?? ""} até {day}.
+      </Txt>
+    );
   return (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-      <Ionicons name={up ? "arrow-up" : "arrow-down"} size={12} color={up ? theme.success : theme.danger} />
-      <Txt variant="caption" color={up ? theme.success : theme.danger} style={{ fontFamily: fonts.bodySemi }}>
-        {Math.abs(diff)}
-        {unit ?? ""} {up ? "a mais" : "a menos"} que na semana passada
+      <Ionicons name="arrow-up" size={12} color={theme.primaryInk} />
+      <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
+        {diff}
+        {unit ?? ""} a mais que na semana passada até {day}
       </Txt>
     </View>
   );
@@ -113,7 +124,7 @@ function WeekSummary({ stats, week, last }: { stats: AttrStat[]; week: Week; las
     says = "Nenhum registro ainda nesta semana. Planeje três tarefas e comece por uma.";
   } else if (last.xp > 0) {
     pose = "apontando";
-    says = "A semana passada foi mais forte. Ainda dá tempo de virar esse jogo.";
+    says = "No mesmo ponto da semana passada você tinha feito mais. Ainda dá tempo de virar.";
   }
   void stats;
 
@@ -123,7 +134,7 @@ function WeekSummary({ stats, week, last }: { stats: AttrStat[]; week: Week; las
         <View style={{ flex: 1 }}>
           <Txt variant="h2">Resumo da semana</Txt>
           <Txt variant="caption" muted>
-            Segunda a domingo, comparado com a semana passada
+            Segunda a domingo, comparado ao mesmo dia da semana passada
           </Txt>
         </View>
         <Corv pose={pose} size={60} />
@@ -157,7 +168,7 @@ function WeekSummary({ stats, week, last }: { stats: AttrStat[]; week: Week; las
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: best.color }} />
             <Txt variant="label">
-              Atributo da semana: <Txt variant="label" color={best.ink} style={{ fontFamily: fonts.bodySemi }}>{best.name}</Txt> ({bestXp} XP)
+              Atributo da semana: <Txt variant="label" color={inkOf(best, theme.mode)} style={{ fontFamily: fonts.bodySemi }}>{best.name}</Txt> ({bestXp} XP)
             </Txt>
           </View>
         ) : null}
@@ -222,19 +233,27 @@ function buildMissions(stats: AttrStat[], week: Week, data: AppData): Mission[] 
   ];
 }
 
-function WeeklyMissions({ missions }: { missions: Mission[] }) {
+// Bloco logo abaixo do nível: é o único que diz qual é o próximo passo.
+export function WeeklyFocus({ stats, onCreate }: { stats: AttrStat[]; onCreate: () => void }) {
+  const data = useStore();
+  const week = useMemo(() => buildWeek(data, 0), [data]);
+  const missions = useMemo(() => buildMissions(stats, week, data), [stats, week, data]);
+  return <WeeklyMissions missions={missions} onCreate={onCreate} />;
+}
+
+function WeeklyMissions({ missions, onCreate }: { missions: Mission[]; onCreate: () => void }) {
   const theme = useTheme();
   const done = missions.filter(m => m.value >= m.goal).length;
   return (
     <Card style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Txt variant="h2">Missões da semana</Txt>
+          <Txt variant="h2">Foco da semana</Txt>
           <Txt variant="caption" muted>
             Renovam toda segunda-feira
           </Txt>
         </View>
-        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: done === missions.length ? theme.primary : theme.primarySoft }}>
+        <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: done === missions.length ? theme.primarySolid : theme.primarySoft }}>
           <Txt variant="caption" color={done === missions.length ? "#fff" : theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
             {done}/{missions.length}
           </Txt>
@@ -269,6 +288,7 @@ function WeeklyMissions({ missions }: { missions: Mission[] }) {
           </View>
         );
       })}
+      <Button label="Criar tarefa para o foco" icon="add" variant="soft" compact onPress={onCreate} />
     </Card>
   );
 }
@@ -334,7 +354,7 @@ function IdentityCard({ stats, user }: { stats: AttrStat[]; user: AppData["user"
           <Corv pose="bolso" size={76} />
         </View>
         <View style={{ flex: 1, gap: 3 }}>
-          <Txt variant="caption" color={main?.ink ?? theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
+          <Txt variant="caption" color={(main ? inkOf(main, theme.mode) : undefined) ?? theme.primaryInk} style={{ fontFamily: fonts.bodySemi }}>
             Nível {user.level} · {user.streak} dias seguidos
           </Txt>
           <Txt variant="display" style={{ fontSize: 28, letterSpacing: -0.8 }} numberOfLines={1}>
@@ -349,7 +369,7 @@ function IdentityCard({ stats, user }: { stats: AttrStat[]; user: AppData["user"
       <View style={{ gap: 9 }}>
         {stats.map(s => (
           <View key={s.attr.id} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Txt variant="caption" style={{ width: 78 }} color={s.attr.ink}>
+            <Txt variant="caption" style={{ width: 78 }} color={inkOf(s.attr, theme.mode)}>
               {s.attr.name}
             </Txt>
             <View style={{ flex: 1 }}>
@@ -481,8 +501,8 @@ export function EuExtras({ stats }: { stats: AttrStat[] }) {
   const theme = useTheme();
   const data = useStore();
   const week = useMemo(() => buildWeek(data, 0), [data]);
-  const last = useMemo(() => buildWeek(data, -1), [data]);
-  const missions = useMemo(() => buildMissions(stats, week, data), [stats, week, data]);
+  // Semana passada só até o dia de hoje: dois dias não se comparam com sete.
+  const last = useMemo(() => buildWeek(data, -1, todayIndex()), [data]);
   const moments = useMemo(() => buildMoments(data, theme), [data, theme]);
 
   return (
@@ -497,7 +517,6 @@ export function EuExtras({ stats }: { stats: AttrStat[] }) {
         </View>
         <View style={{ gap: 16 }}>
           <IdentityCard stats={stats} user={data.user} />
-          <WeeklyMissions missions={missions} />
         </View>
       </Columns>
     </View>

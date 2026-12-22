@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
-import { Alert } from "@/lib/alert";
+import { router, useLocalSearchParams } from "expo-router";
+import { confirm } from "@/lib/confirm";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { getTodayString, toYYYYMMDD } from "@/lib/store";
-import { addAppointment, deleteAppointment, getAppointmentsForDate, loadAppointments } from "@/store/appointments.store";
+import { addAppointment, deleteAppointment, updateAppointment, getAppointmentsForDate, loadAppointments } from "@/store/appointments.store";
 import {
   addCalendarNote,
   deleteCalendarNote,
@@ -14,8 +15,9 @@ import { APPOINTMENT_CATEGORIES, APPOINTMENT_COLORS, type Appointment, type Cale
 import { notifyError, notifyInfo, notifySuccess } from "@/lib/notifications";
 import { IS_DEMO } from "@/demo";
 import { useStore } from "@/hooks/useStore";
-import { Button, Card, EmptyState, IconButton, Input, Marginalia, Screen, Sheet, Txt } from "@/components/ui";
-import { longDate, TaskRow } from "@/components/rows";
+import { Button, Card, Input, Marginalia, Screen, Sheet, Txt } from "@/components/ui";
+import { longDate, TaskCard } from "@/components/rows";
+import { TimeField } from "@/components/TimeField";
 import { fonts, resolveColor, useTheme } from "@/theme";
 import { Columns, useLayout } from "@/components/responsive";
 import { Glyph, stripEmoji } from "@/components/Glyph";
@@ -29,8 +31,12 @@ export default function CalendarScreen() {
   const layout = useLayout();
   const data = useStore();
   const today = getTodayString();
-  const [cursor, setCursor] = useState(() => new Date());
-  const [selected, setSelected] = useState(today);
+  // O Início abre o calendário num dia com /calendar?data=AAAA-MM-DD.
+  const { data: dataParam } = useLocalSearchParams<{ data?: string }>();
+  const initial = typeof dataParam === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dataParam) ? dataParam : today;
+  const [cursor, setCursor] = useState(() => new Date(`${initial}T12:00:00`));
+  const [selected, setSelected] = useState(initial);
+  const [editingApt, setEditingApt] = useState<Appointment | null>(null);
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [notes, setNotes] = useState<CalendarNote[]>([]);
   const [noteText, setNoteText] = useState("");
@@ -88,33 +94,30 @@ export default function CalendarScreen() {
   };
 
   const removeNote = (id: string) =>
-    Alert.alert("Deletar anotação", "Tem certeza que deseja deletar esta anotação?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Deletar",
-        style: "destructive",
-        onPress: async () => {
-          await deleteCalendarNote(id);
-          notifySuccess("Anotação deletada!");
-          void reload();
-        },
+    confirm({
+      title: "Excluir anotação?",
+      message: "Esta anotação será apagada e não dá para desfazer.",
+      confirmLabel: "Excluir anotação",
+      danger: true,
+      onConfirm: async () => {
+        await deleteCalendarNote(id);
+        notifySuccess("Anotação excluída!");
+        void reload();
       },
-    ]);
+    });
 
-  const removeApt = (apt: Appointment) => {
-    Alert.alert("Deletar compromisso", "Tem certeza que deseja deletar este compromisso?", [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Deletar",
-        style: "destructive",
-        onPress: async () => {
-          await deleteAppointment(apt.id);
-          notifySuccess("Compromisso deletado!");
-          void reload();
-        },
+  const removeApt = (apt: Appointment) =>
+    confirm({
+      title: "Excluir compromisso?",
+      message: `"${apt.title}" será apagado e não dá para desfazer.`,
+      confirmLabel: "Excluir compromisso",
+      danger: true,
+      onConfirm: async () => {
+        await deleteAppointment(apt.id);
+        notifySuccess("Compromisso excluído!");
+        void reload();
       },
-    ]);
-  };
+    });
 
   const goToToday = () => {
     setCursor(new Date());
@@ -131,7 +134,7 @@ export default function CalendarScreen() {
   const goalsCount = dayGoals.length;
 
   return (
-    <Screen title="Calendário" subtitle="Visão geral de tarefas e metas" right={<IconButton icon="calendar-outline" label="Hoje" onPress={goToToday} />}>
+    <Screen title="Calendário" subtitle="Visão geral de tarefas e metas" right={<Button label="Hoje" icon="today-outline" variant="soft" compact onPress={goToToday} />}>
       <Columns ratio={[3, 2]} gap={28}>
       <Card>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
@@ -155,11 +158,14 @@ export default function CalendarScreen() {
             const list = data.tasks.filter(t => t.date === key);
             const cellGoals = data.goals.filter(g => g.deadline === key);
             const marks = [
-              list.some(t => t.completed) ? theme.success : null,
-              list.some(t => !t.completed && t.date >= today) ? theme.accent : null,
-              list.some(t => !t.completed && t.date < today) ? theme.danger : null,
-              appointments.some(a => a.date === key) ? theme.blue : null,
-            ].filter(Boolean) as string[];
+              list.some(t => t.completed) ? "done" : null,
+              list.some(t => !t.completed && t.date >= today) ? "pending" : null,
+              list.some(t => !t.completed && t.date < today) ? "overdue" : null,
+              appointments.some(a => a.date === key) ? "appointment" : null,
+            ].filter(Boolean) as MarkKind[];
+            const dayLabel = `${day} de ${MONTHS[new Date(`${key}T12:00:00`).getMonth()].toLowerCase()}${
+              list.length ? `, ${list.length} ${list.length === 1 ? "tarefa" : "tarefas"}` : ""
+            }${marks.includes("overdue") ? ", com atrasada" : ""}${isToday ? ", hoje" : ""}`;
             return (
               <View key={key} style={{ width: `${100 / 7}%`, padding: 2.5 }}>
                 <Pressable
@@ -167,24 +173,28 @@ export default function CalendarScreen() {
                     if (!inMonth) setCursor(new Date(`${key}T12:00:00`));
                     setSelected(key);
                   }}
+                  accessibilityRole="button"
+                  accessibilityLabel={dayLabel}
+                  accessibilityState={{ selected: isSel }}
                   style={{
                     aspectRatio: layout.wide ? 1.25 : 0.92,
                     borderRadius: 10,
                     alignItems: "center",
                     paddingTop: 8,
                     gap: 6,
-                    backgroundColor: !inMonth ? "transparent" : isToday ? theme.accentSoft : theme.raised,
-                    borderWidth: isToday || isSel ? 1 : 0,
-                    borderColor: isToday ? theme.accent : theme.primary,
+                    // Escolhido: preenchido. Hoje: só contorno. Assim os dois nunca se confundem.
+                    backgroundColor: !inMonth ? "transparent" : isSel ? theme.primarySolid : theme.raised,
+                    borderWidth: isToday && !isSel ? 2 : 0,
+                    borderColor: theme.primaryInk,
                     opacity: inMonth ? 1 : 0.35,
                   }}
                 >
-                  <Txt style={{ fontFamily: isToday ? fonts.display : fonts.bodySemi, fontSize: 13 }} color={isToday ? theme.accent : theme.ink}>
+                  <Txt style={{ fontFamily: isToday || isSel ? fonts.display : fonts.bodySemi, fontSize: 13 }} color={isSel ? "#fff" : isToday ? theme.primaryInk : theme.ink}>
                     {day}
                   </Txt>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 2 }}>
-                    {marks.map((c, j) => (
-                      <Dot key={j} color={c} />
+                    {marks.map(kind => (
+                      <Mark key={kind} kind={kind} color={isSel ? "#fff" : theme.primaryInk} size={9} />
                     ))}
                     {cellGoals.slice(0, 2).map(g => (
                       <Glyph key={g.id} emoji={g.emoji} size={10} />
@@ -197,14 +207,16 @@ export default function CalendarScreen() {
         </View>
         <View style={{ height: 1, backgroundColor: theme.border }} />
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-          {[
-            { c: theme.success, l: "Concluída" },
-            { c: theme.inkMuted, l: "Pendente" },
-            { c: theme.danger, l: "Atrasada" },
-            { c: theme.blue, l: "Compromisso" },
-          ].map(item => (
+          {(
+            [
+              { k: "done", l: "Concluída" },
+              { k: "pending", l: "Pendente" },
+              { k: "overdue", l: "Atrasada" },
+              { k: "appointment", l: "Compromisso" },
+            ] as { k: MarkKind; l: string }[]
+          ).map(item => (
             <View key={item.l} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-              <Dot color={item.c} />
+              <Mark kind={item.k} color={theme.primaryInk} size={13} />
               <Txt variant="caption" muted>
                 {item.l}
               </Txt>
@@ -223,32 +235,40 @@ export default function CalendarScreen() {
 
       <View style={{ flexDirection: "row", gap: 10 }}>
         <View style={{ flex: 1 }}>
-          <Button label="Compromisso" icon="add" onPress={() => setShowNew(true)} />
+          <Button
+            label="Compromisso"
+            icon="add"
+            onPress={() => {
+              setEditingApt(null);
+              setShowNew(true);
+            }}
+          />
         </View>
         <View style={{ flex: 1 }}>
           <Button label="Anotação" icon="add" variant="ghost" onPress={() => setShowNote(true)} />
         </View>
       </View>
 
-      <Card>
-        <Marginalia>Tarefas</Marginalia>
-        {dayTasks.length === 0 ? (
-          <EmptyState text="Nenhuma tarefa." />
-        ) : (
-          <View style={{ gap: 8 }}>
-            {dayTasks.map(task => (
-              <TaskRow key={task.id} task={task} />
-            ))}
-          </View>
-        )}
-      </Card>
+      {dayTasks.length === 0 && dayGoals.length === 0 && dayApts.length === 0 && !note ? (
+        <Txt variant="label" muted>
+          Nada marcado para este dia.
+        </Txt>
+      ) : null}
 
-      <Card>
-        <Marginalia>Metas (prazo)</Marginalia>
-        {dayGoals.length === 0 ? (
-          <EmptyState text="Nenhuma meta com prazo neste dia" />
-        ) : (
-          dayGoals.map(goal => {
+      {dayTasks.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Marginalia>Tarefas</Marginalia>
+          {dayTasks.map(task => {
+            const toTasks = () => router.push(`/tasks?data=${task.date}`);
+            return <TaskCard key={task.id} task={task} onPress={toTasks} onDelete={task.isRecurring || task.parentId ? toTasks : undefined} />;
+          })}
+        </View>
+      ) : null}
+
+      {dayGoals.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Marginalia>Metas (prazo)</Marginalia>
+          {dayGoals.map(goal => {
             const color = resolveColor(goal.color, theme);
             return (
               <View key={goal.id} style={{ flexDirection: "row", alignItems: "center", gap: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: `${color}40`, backgroundColor: `${color}14` }}>
@@ -259,56 +279,67 @@ export default function CalendarScreen() {
                 {goal.completedAt ? <Ionicons name="checkmark-circle" size={14} color={theme.success} /> : null}
               </View>
             );
-          })
-        )}
-      </Card>
-      </View>
-      </Columns>
+          })}
+        </View>
+      ) : null}
 
-      <Card>
-        <Marginalia>Compromissos</Marginalia>
-        {dayApts.length === 0 ? (
-          <EmptyState text="Nenhum compromisso" />
-        ) : (
-          dayApts.map(apt => {
-            const color = resolveColor(apt.color, theme);
-            return (
-              <View key={apt.id} style={{ flexDirection: "row", gap: 8, alignItems: "flex-start", borderRadius: 12, padding: 10, borderWidth: 1, borderColor: `${color}33`, backgroundColor: `${color}14` }}>
+      {dayApts.length > 0 ? (
+        <View style={{ gap: 8 }}>
+          <Marginalia>Compromissos</Marginalia>
+          {dayApts.map(apt => (
+            <View key={apt.id} style={{ flexDirection: "row", alignItems: "center", borderRadius: 12, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.surface }}>
+              <Pressable
+                onPress={() => {
+                  setEditingApt(apt);
+                  setShowNew(true);
+                }}
+                accessibilityRole="button"
+                accessibilityLabel={`Editar compromisso ${apt.title}, ${apt.startTime} às ${apt.endTime}`}
+                style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10, padding: 12, minHeight: 44 }}
+              >
+                <Mark kind="appointment" color={theme.primaryInk} size={14} />
                 <View style={{ flex: 1 }}>
-                  <Txt variant="caption" color={color} style={{ fontFamily: fonts.bodyBold }}>
+                  <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodyBold }}>
                     {apt.startTime} - {apt.endTime}
                   </Txt>
                   <Txt variant="label" numberOfLines={1}>
                     {apt.title}
                   </Txt>
                   {apt.category ? (
-                    <Txt variant="caption" muted style={{ fontSize: 10 }}>
+                    <Txt variant="caption" muted style={{ fontSize: 11 }}>
                       {stripEmoji(apt.category)}
                     </Txt>
                   ) : null}
                 </View>
-                <Pressable onPress={() => removeApt(apt)} hitSlop={8} accessibilityLabel="Deletar compromisso" style={{ padding: 4 }}>
-                  <Ionicons name="close" size={14} color={theme.inkMuted} />
-                </Pressable>
-              </View>
-            );
-          })
-        )}
-      </Card>
+              </Pressable>
+              <Pressable onPress={() => removeApt(apt)} accessibilityLabel="Excluir compromisso" style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}>
+                <Ionicons name="trash-outline" size={18} color={theme.inkMuted} />
+              </Pressable>
+            </View>
+          ))}
+        </View>
+      ) : null}
 
-      <Card>
-        <Marginalia>Anotação</Marginalia>
-        {note ? (
-          <>
-            <Txt style={{ lineHeight: 20 }}>{note.content}</Txt>
-            <Button label="Deletar anotação" variant="ghost" compact onPress={() => removeNote(note.id)} />
-          </>
-        ) : (
-          <EmptyState text="Nenhuma anotação" />
-        )}
-      </Card>
+      {note ? (
+        <Card>
+          <Marginalia>Anotação</Marginalia>
+          <Txt style={{ lineHeight: 20 }}>{note.content}</Txt>
+          <Button label="Excluir anotação" variant="ghost" compact onPress={() => removeNote(note.id)} />
+        </Card>
+      ) : null}
+      </View>
+      </Columns>
 
-      <AppointmentSheet visible={showNew} date={selected} onClose={() => setShowNew(false)} onSaved={reload} />
+      <AppointmentSheet
+        visible={showNew}
+        date={selected}
+        appointment={editingApt}
+        onClose={() => {
+          setShowNew(false);
+          setEditingApt(null);
+        }}
+        onSaved={reload}
+      />
       <Sheet visible={showNote} onClose={() => setShowNote(false)} title="Nova Anotação">
         <Input label="Anotação *" value={noteText} onChangeText={setNoteText} placeholder="Escreva sua anotação para este dia..." multiline />
         <Txt variant="caption" muted>
@@ -332,54 +363,81 @@ function CalArrow({ icon, label, onPress }: { icon: "chevron-back" | "chevron-fo
       onPress={onPress}
       hitSlop={8}
       accessibilityLabel={label}
-      style={{ width: 36, height: 36, borderRadius: 11, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }}
+      style={{ width: 44, height: 44, borderRadius: 13, borderWidth: 1, borderColor: theme.border, alignItems: "center", justifyContent: "center" }}
     >
       <Ionicons name={icon} size={16} color={theme.ink} />
     </Pressable>
   );
 }
 
-function Dot({ color }: { color: string }) {
-  return <View style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: color }} />;
+type MarkKind = "done" | "pending" | "overdue" | "appointment";
+const MARK_ICON: Record<MarkKind, keyof typeof Ionicons.glyphMap> = {
+  done: "checkmark-circle",
+  pending: "ellipse-outline",
+  overdue: "alert-circle",
+  appointment: "square",
+};
+
+// Marca com forma (a mesma na grade e na legenda), para não depender só do tom de roxo.
+function Mark({ kind, color, size }: { kind: MarkKind; color: string; size: number }) {
+  return <Ionicons name={MARK_ICON[kind]} size={size} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
 function AppointmentSheet({
   visible,
   date,
+  appointment,
   onClose,
   onSaved,
 }: {
   visible: boolean;
   date: string;
+  appointment: Appointment | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
   const theme = useTheme();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [startTime, setStartTime] = useState("09:00");
-  const [endTime, setEndTime] = useState("10:00");
+  const [startTime, setStartTime] = useState<string | null>("09:00");
+  const [endTime, setEndTime] = useState<string | null>("10:00");
   const [category, setCategory] = useState<string>("");
-  const [color, setColor] = useState<string>(APPOINTMENT_COLORS[0].value);
   const [saving, setSaving] = useState(false);
+  const [lastOpened, setLastOpened] = useState<string | null>(null);
 
-  // HH:MM com hora 00-23 e minuto 00-59 (antes aceitava "25:99").
-  const validHour = (t: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
-  const format = validHour(startTime) && validHour(endTime);
-  const valid = format && endTime > startTime;
+  // Preenche o formulário toda vez que abre (novo ou edição).
+  const openKey = visible ? appointment?.id ?? "new" : null;
+  if (openKey !== lastOpened) {
+    setLastOpened(openKey);
+    if (visible) {
+      setTitle(appointment?.title ?? "");
+      setDescription(appointment?.description ?? "");
+      setStartTime(appointment?.startTime ?? "09:00");
+      setEndTime(appointment?.endTime ?? "10:00");
+      setCategory(appointment?.category ?? "");
+    }
+  }
+
+  const complete = !!startTime && !!endTime;
+  const valid = complete && endTime > startTime;
 
   const save = async () => {
     if (!title.trim()) {
       notifyInfo("Título é obrigatório");
       return;
     }
-    if (!valid) return;
+    if (!valid || !startTime || !endTime) return;
     setSaving(true);
     try {
-      const created = await addAppointment({ title: title.trim(), description: description.trim() || undefined, startTime, endTime, date, category: category || undefined, color });
-      if (!created) {
-        notifyError("Erro ao criar compromisso");
-        return;
+      if (appointment) {
+        // Edição mantém a cor que o compromisso já tinha.
+        await updateAppointment(appointment.id, { title: title.trim(), description: description.trim(), startTime, endTime, category: category || undefined });
+      } else {
+        const created = await addAppointment({ title: title.trim(), description: description.trim() || undefined, startTime, endTime, date, category: category || undefined, color: APPOINTMENT_COLORS[0].value });
+        if (!created) {
+          notifyError("Erro ao criar compromisso");
+          return;
+        }
       }
     } catch {
       notifyError("Erro ao salvar compromisso");
@@ -387,33 +445,22 @@ function AppointmentSheet({
     } finally {
       setSaving(false);
     }
-    notifySuccess("Compromisso criado!");
-    setTitle("");
-    setDescription("");
-    setStartTime("09:00");
-    setEndTime("10:00");
-    setCategory("");
+    notifySuccess(appointment ? "Compromisso atualizado!" : "Compromisso criado!");
     onSaved();
     onClose();
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Novo compromisso">
+    <Sheet visible={visible} onClose={onClose} title={appointment ? "Editar compromisso" : "Novo compromisso"}>
       <Txt variant="label" muted>
-        {new Date(`${date}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}
+        {new Date(`${appointment?.date ?? date}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}
       </Txt>
       <Input label="Título *" value={title} onChangeText={setTitle} placeholder="Ex: Reunião com cliente" />
-      <View style={{ flexDirection: "row", gap: 10 }}>
-        <View style={{ flex: 1 }}>
-          <Input label="Início *" value={startTime} onChangeText={setStartTime} placeholder="09:00" keyboardType="numbers-and-punctuation" maxLength={5} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Input label="Término *" value={endTime} onChangeText={setEndTime} placeholder="10:00" keyboardType="numbers-and-punctuation" maxLength={5} />
-        </View>
-      </View>
+      <TimeField label="Início" value={startTime} onChange={setStartTime} />
+      <TimeField label="Término" value={endTime} onChange={setEndTime} />
       {!valid && (
         <Txt variant="caption" color={theme.danger}>
-          {format ? "Hora de término deve ser após a hora de início" : "Use o formato HH:MM, de 00:00 a 23:59"}
+          {complete ? "Hora de término deve ser após a hora de início" : "Escolha o início e o término (de 00:00 a 23:59)"}
         </Txt>
       )}
       <Input label="Descrição" value={description} onChangeText={setDescription} placeholder="Adicione detalhes sobre o compromisso..." multiline />
@@ -423,10 +470,13 @@ function AppointmentSheet({
           <Pressable
             key={c}
             onPress={() => setCategory(category === c ? "" : c)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: category === c }}
             style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: 10,
+              minHeight: 44,
+              justifyContent: "center",
+              paddingHorizontal: 12,
+              borderRadius: 12,
               borderWidth: 1,
               borderColor: category === c ? theme.primary : theme.border,
               backgroundColor: category === c ? theme.primarySoft : "transparent",
@@ -436,18 +486,7 @@ function AppointmentSheet({
           </Pressable>
         ))}
       </View>
-      <Marginalia>Cor da tinta</Marginalia>
-      <View style={{ flexDirection: "row", gap: 10, flexWrap: "wrap" }}>
-        {APPOINTMENT_COLORS.map(c => (
-          <Pressable
-            key={c.value}
-            onPress={() => setColor(c.value)}
-            accessibilityLabel={c.name}
-            style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.value, borderWidth: color === c.value ? 3 : 0, borderColor: theme.ink }}
-          />
-        ))}
-      </View>
-      <Button label="Criar Compromisso" onPress={save} loading={saving} />
+      <Button label={appointment ? "Salvar alterações" : "Criar compromisso"} onPress={save} loading={saving} disabled={!valid || !title.trim()} />
     </Sheet>
   );
 }

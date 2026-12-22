@@ -42,7 +42,8 @@
     "web": "node scripts/demo-web.js --real",
     "typecheck": "tsc --noEmit",
     "demo:web": "node scripts/demo-web.js",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test:money": "node scripts/test-money.mjs"
   },
   "private": true,
   "overrides": {

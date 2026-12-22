@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, PanResponder, Platform, Pressable, ScrollView, View } from "react-native";
 import type { ReactNode } from "react";
-import { Alert } from "@/lib/alert";
+import { confirm } from "@/lib/confirm";
+import { loadActiveWorkout, saveActiveWorkout } from "@/lib/activeWorkout";
+import { useAuth } from "@/hooks/useAuth";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import {
   addCatalogExercise,
@@ -23,7 +25,7 @@ import { generateId, parseLocalDate } from "@/store/utils";
 import { notifyError, notifySuccess } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
-import { Button, Card, EmptyState, IconButton, Input, Marginalia, Metric, Screen, Segmented, Sheet, Stamp, Txt } from "@/components/ui";
+import { Button, Card, EmptyState, HeroCard, IconButton, Input, Marginalia, Metric, Screen, Segmented, Sheet, Stamp, Txt } from "@/components/ui";
 import { EvolutionContent } from "@/components/EvolutionContent";
 import { fonts, useTheme } from "@/theme";
 
@@ -54,10 +56,25 @@ export default function AcademyScreen() {
   );
 }
 
-type LiveExercise = { id: string; name: string; sets: { weight: string; reps: string; type: WorkoutSet["type"] }[] };
+type LiveSet = { weight: string; reps: string; type: WorkoutSet["type"]; done: boolean };
+type LiveExercise = { id: string; name: string; repMin: number; sets: LiveSet[] };
 type InProgress = { workoutId: string; workoutName: string; exercises: LiveExercise[]; startTime: number };
 
-// Séries começam com 20 kg x 10 reps, como no web.
+const numText = (n: number | undefined) => (n && n > 0 ? String(n).replace(".", ",") : "");
+
+// Série nova vem preenchida com a mesma série do último treino (ou a última dele).
+// Sem histórico, o peso fica vazio. Só conta no volume quando a pessoa marca como feita.
+function blankSet(name: string, repMin: number, index: number): LiveSet {
+  const lastSets = getLastExercisePerformance(name)?.sets ?? [];
+  const ref = lastSets[Math.min(index, lastSets.length - 1)];
+  return {
+    weight: numText(ref?.weight),
+    reps: ref?.reps ? String(ref.reps) : repMin > 0 ? String(repMin) : "",
+    type: "normal",
+    done: false,
+  };
+}
+
 function buildSession(workout: Workout): InProgress {
   return {
     workoutId: workout.id,
@@ -65,11 +82,14 @@ function buildSession(workout: Workout): InProgress {
     exercises: (workout.exercises || []).map(ex => ({
       id: ex.id,
       name: ex.name,
-      sets: Array.from({ length: ex.series || 0 }, () => ({ weight: "20", reps: "10", type: "normal" as const })),
+      repMin: ex.repMin,
+      sets: Array.from({ length: ex.series || 0 }, (_, i) => blankSet(ex.name, ex.repMin, i)),
     })),
     startTime: Date.now(),
   };
 }
+
+const parseKg = (v: string) => Math.max(0, parseFloat(v.replace(",", ".")) || 0);
 
 // Porta de pages/Academy.tsx: abas Treinos / Exercícios / Evolução.
 function Academy() {
@@ -84,12 +104,22 @@ function Academy() {
   const [exerciseToEdit, setExerciseToEdit] = useState<Exercise | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [historyFilter, setHistoryFilter] = useState<"7" | "30" | "90">("30");
-  const [inProgress, setInProgress] = useState<InProgress | null>(null);
+  const { user } = useAuth();
+  const userId = user?.id;
+  // Retoma o treino salvo no aparelho (trocar de aba desmonta esta tela).
+  const [inProgress, setInProgressState] = useState<InProgress | null>(() => loadActiveWorkout<InProgress>(userId));
+  const setInProgress = (next: InProgress | null) => {
+    setInProgressState(next);
+    saveActiveWorkout(userId, next);
+  };
 
   const stats = getGymStats();
   const catalog = getCatalogExercises();
-  const defaultExercises = catalog.filter(e => e.isBuiltIn);
-  const personalExercises = catalog.filter(e => !e.isBuiltIn);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const cq = normalizeSearch(catalogQuery.trim());
+  const matchesCatalog = (e: { name: string; targetMuscleGroup?: string }) => !cq || normalizeSearch(e.name).includes(cq) || normalizeSearch(e.targetMuscleGroup || "").includes(cq);
+  const defaultExercises = catalog.filter(e => e.isBuiltIn && matchesCatalog(e));
+  const personalExercises = catalog.filter(e => !e.isBuiltIn && matchesCatalog(e));
   const workouts = data.workouts;
   const selected = selectedId ? workouts.find(w => w.id === selectedId) ?? null : null;
 
@@ -100,20 +130,22 @@ function Academy() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, historyFilter]);
 
+  const todayIdx = (new Date().getDay() + 6) % 7; // 0 = Segunda, como nos dias salvos
+  const todayWorkout = workouts.find(w => (w.daysOfWeek ?? [w.dayOfWeek]).includes(todayIdx) && (w.exercises?.length || 0) > 0) ?? null;
+
   const startWorkout = (workout: Workout) => setInProgress(buildSession(workout));
 
   const confirmDeleteWorkout = (w: Workout) =>
-    Alert.alert("Excluir ficha", `Excluir "${w.name}"?`, [
-      { text: "Cancelar", style: "cancel" },
-      {
-        text: "Excluir",
-        style: "destructive",
-        onPress: () => {
-          if (selectedId === w.id) setSelectedId(null);
-          void deleteWorkout(w.id);
-        },
+    confirm({
+      title: "Excluir ficha",
+      message: `Excluir "${w.name}"? O histórico de treinos feitos é mantido.`,
+      confirmLabel: "Excluir ficha",
+      danger: true,
+      onConfirm: () => {
+        if (selectedId === w.id) setSelectedId(null);
+        void deleteWorkout(w.id);
       },
-    ]);
+    });
 
   const toggleExpand = (id: string) =>
     setExpanded(prev => {
@@ -153,29 +185,8 @@ function Academy() {
             </Txt>
           </Card>
 
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8 }}>
-            <Txt variant="h3">Exercícios padrão</Txt>
-            <Txt variant="caption" muted>
-              {defaultExercises.length} exercícios
-            </Txt>
-          </View>
-          <Card padded={false} style={{ gap: 0 }}>
-            {defaultExercises.map((ex, i) => (
-              <View key={ex.id} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: theme.border }}>
-                <View style={{ flex: 1 }}>
-                  <Txt variant="bodyStrong">{ex.name}</Txt>
-                  {ex.targetMuscleGroup ? (
-                    <Txt variant="caption" muted>
-                      {ex.targetMuscleGroup}
-                    </Txt>
-                  ) : null}
-                </View>
-                <Stamp label="PADRÃO" tone="violet" />
-              </View>
-            ))}
-          </Card>
-
-          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 8 }}>
+          <Input icon="search" placeholder="Buscar por nome ou grupo muscular" accessibilityLabel="Buscar exercício" value={catalogQuery} onChangeText={setCatalogQuery} />
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 0 }}>
             <Txt variant="h3">Meus exercícios</Txt>
             <Txt variant="caption" muted>
               {personalExercises.length} {personalExercises.length === 1 ? "exercício" : "exercícios"}
@@ -199,22 +210,70 @@ function Academy() {
                       </Txt>
                     ) : null}
                   </View>
-                  <Pressable onPress={() => setCatalogToEdit(ex)} hitSlop={8} accessibilityLabel={`Editar ${ex.name}`} style={{ marginRight: 14 }}>
-                    <Ionicons name="create-outline" size={16} color={theme.inkMuted} />
+                  <Pressable onPress={() => setCatalogToEdit(ex)} hitSlop={8} accessibilityLabel={`Editar ${ex.name}`} style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                    <Ionicons name="create-outline" size={18} color={theme.inkMuted} />
                   </Pressable>
-                  <Pressable onPress={() => void deleteCatalogExercise(ex.id)} hitSlop={8} accessibilityLabel={`Excluir ${ex.name}`}>
-                    <Ionicons name="trash-outline" size={16} color={theme.danger} />
+                  <Pressable onPress={() =>
+                      confirm({
+                        title: "Excluir exercício",
+                        message: `Excluir "${ex.name}" do seu catálogo? Fichas e treinos antigos continuam como estão.`,
+                        confirmLabel: "Excluir exercício",
+                        danger: true,
+                        onConfirm: () => void deleteCatalogExercise(ex.id),
+                      })
+                    }
+                    hitSlop={8}
+                    accessibilityLabel={`Excluir ${ex.name}`}
+                    style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={theme.danger} />
                   </Pressable>
                 </View>
               ))}
             </Card>
           )}
+          <View style={{ flexDirection: "row", alignItems: "baseline", gap: 8, marginTop: 8 }}>
+            <Txt variant="h3">Exercícios padrão</Txt>
+            <Txt variant="caption" muted>
+              {defaultExercises.length} exercícios
+            </Txt>
+          </View>
+          <Card padded={false} style={{ gap: 0 }}>
+            {defaultExercises.map((ex, i) => (
+              <View key={ex.id} style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, borderTopWidth: i ? 1 : 0, borderTopColor: theme.border }}>
+                <View style={{ flex: 1 }}>
+                  <Txt variant="bodyStrong">{ex.name}</Txt>
+                  {ex.targetMuscleGroup ? (
+                    <Txt variant="caption" muted>
+                      {ex.targetMuscleGroup}
+                    </Txt>
+                  ) : null}
+                </View>
+                <Stamp label="PADRÃO" tone="violet" />
+              </View>
+            ))}
+          </Card>
+
         </>
       ) : (
         <>
+          {todayWorkout ? (
+            <HeroCard>
+              <Txt variant="caption" color="#ddd6fe">
+                Treino de hoje
+              </Txt>
+              <Txt variant="h2" color="#fff">
+                {todayWorkout.name}
+              </Txt>
+              <Txt variant="caption" color="#ddd6fe">
+                {todayWorkout.exercises?.length || 0} {(todayWorkout.exercises?.length || 0) === 1 ? "exercício" : "exercícios"}
+              </Txt>
+              <Button label="Iniciar treino" icon="play" onPress={() => startWorkout(todayWorkout)} />
+            </HeroCard>
+          ) : null}
           <View style={{ flexDirection: "row", gap: 10 }}>
-            <Metric label="" value={String(stats.totalWorkouts)} caption="Treinos" valueColor={theme.primary} center />
-            <Metric label="" value={String(stats.totalWorkoutPlans)} caption="Fichas" valueColor={theme.primary} center />
+            <Metric label="" value={String(stats.totalWorkouts)} caption="Treinos" valueColor={theme.primaryInk} center />
+            <Metric label="" value={String(stats.totalWorkoutPlans)} caption="Fichas" valueColor={theme.primaryInk} center />
             <Metric label="" value={String(stats.totalExercises)} caption="Exercícios" valueColor={theme.cyan} center />
           </View>
 
@@ -238,7 +297,7 @@ function Academy() {
                       {w.name}
                     </Txt>
                     <Txt variant="caption" muted>
-                      {(w.daysOfWeek ?? [w.dayOfWeek]).map(d => DAYS_OF_WEEK[d]?.substring(0, 3)).join(", ")} • {w.exercises?.length || 0} exercícios
+                      {(w.daysOfWeek ?? [w.dayOfWeek]).map(d => DAYS_OF_WEEK[d]?.substring(0, 3)).join(", ")} • {w.exercises?.length || 0} {(w.exercises?.length || 0) === 1 ? "exercício" : "exercícios"}
                     </Txt>
                   </View>
                   <Button label="Iniciar" icon="play-outline" variant="orange" compact onPress={() => startWorkout(w)} />
@@ -294,13 +353,26 @@ function Academy() {
                       {parseLocalDate(session.date).toLocaleDateString("pt-BR")} • {session.durationMinutes} min
                     </Txt>
                   </View>
-                  <Pressable onPress={() => void deleteWorkoutSession(session.id)} hitSlop={8} accessibilityLabel="Excluir treino do histórico">
-                    <Ionicons name="trash-outline" size={15} color={theme.danger} />
+                  <Pressable
+                    onPress={() =>
+                      confirm({
+                        title: "Excluir treino do histórico",
+                        message: `"${session.workoutName}" de ${parseLocalDate(session.date).toLocaleDateString("pt-BR")} será removido e a Evolução deixa de contá-lo.`,
+                        confirmLabel: "Excluir treino",
+                        danger: true,
+                        onConfirm: () => void deleteWorkoutSession(session.id),
+                      })
+                    }
+                    hitSlop={8}
+                    accessibilityLabel="Excluir treino do histórico"
+                    style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center", marginTop: -10, marginRight: -10 }}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={theme.danger} />
                   </Pressable>
                 </View>
                 <View style={{ flexDirection: "row", gap: 12 }}>
-                  <SessionStat label="Volume Total" value={`${(session.totalVolume || 0).toFixed(0)} kg`} color={theme.primary} />
-                  <SessionStat label="Exercícios" value={String(session.exercises.length)} color={theme.primary} />
+                  <SessionStat label="Volume Total" value={`${(session.totalVolume || 0).toFixed(0)} kg`} color={theme.primaryInk} />
+                  <SessionStat label="Exercícios" value={String(session.exercises.length)} color={theme.primaryInk} />
                   <SessionStat label="Séries" value={String(session.exercises.reduce((sum, ex) => sum + ex.sets.length, 0))} color={theme.cyan} />
                 </View>
               </Card>
@@ -364,7 +436,14 @@ function WorkoutDetails({
     void updateWorkout(workout.id, { daysOfWeek: next, dayOfWeek: next[0] || 0 });
   };
 
-  const deleteExercise = (id: string) => void updateWorkout(workout.id, { exercises: (workout.exercises || []).filter(e => e.id !== id) });
+  const deleteExercise = (ex: Exercise) =>
+    confirm({
+      title: "Remover exercício",
+      message: `Remover "${ex.name}" desta ficha?`,
+      confirmLabel: "Remover",
+      danger: true,
+      onConfirm: () => void updateWorkout(workout.id, { exercises: (workout.exercises || []).filter(e => e.id !== ex.id) }),
+    });
 
   return (
     <Card>
@@ -372,8 +451,8 @@ function WorkoutDetails({
         <Txt variant="h3" style={{ flex: 1 }}>
           Detalhes
         </Txt>
-        <Pressable onPress={onDelete} hitSlop={8} accessibilityLabel="Excluir ficha">
-          <Ionicons name="trash-outline" size={16} color={theme.danger} />
+        <Pressable onPress={onDelete} hitSlop={8} accessibilityLabel="Excluir ficha" style={{ minWidth: 44, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+          <Ionicons name="trash-outline" size={18} color={theme.danger} />
         </Pressable>
       </View>
       <Input label="Nome da Ficha" value={name} onChangeText={setName} onBlur={commitName} onSubmitEditing={commitName} />
@@ -401,11 +480,11 @@ function WorkoutDetails({
                     {ex.series}x {ex.repMin}-{ex.repMax}
                   </Txt>
                 </View>
-                <Pressable onPress={() => onEditExercise(ex)} hitSlop={6} accessibilityLabel={`Editar ${ex.name}`} style={{ padding: 4 }}>
-                  <Ionicons name="create-outline" size={16} color={theme.inkMuted} />
+                <Pressable onPress={() => onEditExercise(ex)} hitSlop={6} accessibilityLabel={`Editar ${ex.name}`} style={{ minWidth: 40, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name="create-outline" size={18} color={theme.inkMuted} />
                 </Pressable>
-                <Pressable onPress={() => deleteExercise(ex.id)} hitSlop={6} accessibilityLabel={`Remover ${ex.name}`} style={{ padding: 4 }}>
-                  <Ionicons name="trash-outline" size={16} color={theme.danger} />
+                <Pressable onPress={() => deleteExercise(ex)} hitSlop={6} accessibilityLabel={`Remover ${ex.name}`} style={{ minWidth: 40, minHeight: 44, alignItems: "center", justifyContent: "center" }}>
+                  <Ionicons name="trash-outline" size={18} color={theme.danger} />
                 </Pressable>
               </Pressable>
               </View>
@@ -617,32 +696,50 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
     const id = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(id);
   }, []);
-  const minutes = Math.round((now - session.startTime) / 60000);
+  const minutes = Math.max(0, Math.round((now - session.startTime) / 60000));
   const [swapIdx, setSwapIdx] = useState<number | null>(null);
 
-  const updateExercise = (exIdx: number, sets: LiveExercise["sets"]) =>
+  const totalSets = session.exercises.reduce((n, ex) => n + ex.sets.length, 0);
+  const doneSets = session.exercises.reduce((n, ex) => n + ex.sets.filter(s => s.done).length, 0);
+
+  const updateExercise = (exIdx: number, sets: LiveSet[]) =>
     setSession({ ...session, exercises: session.exercises.map((ex, i) => (i === exIdx ? { ...ex, sets } : ex)) });
+  const patchSet = (exIdx: number, setIdx: number, patch: Partial<LiveSet>) =>
+    updateExercise(exIdx, session.exercises[exIdx].sets.map((s, i) => (i === setIdx ? { ...s, ...patch } : s)));
 
   const finish = async () => {
+    if (doneSets === 0) {
+      notifyError("Nenhuma série marcada", "Marque as séries que você fez antes de finalizar.");
+      return;
+    }
     let totalVolume = 0;
-    const exercises = session.exercises.map(ex => {
-      const sets: WorkoutSet[] = ex.sets.map(s => ({ weight: Math.max(0, parseFloat(s.weight.replace(",", ".")) || 0), reps: toInt(s.reps), type: s.type }));
-      const volume = sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
-      totalVolume += volume;
-      return { exerciseName: ex.name, sets, totalVolume: volume };
-    });
+    const exercises = session.exercises
+      .map(ex => {
+        // Só entra no treino salvo a série marcada como feita.
+        const sets: WorkoutSet[] = ex.sets.filter(s => s.done).map(s => ({ weight: parseKg(s.weight), reps: toInt(s.reps), type: s.type }));
+        const volume = sets.reduce((sum, s) => sum + s.weight * s.reps, 0);
+        totalVolume += volume;
+        return { exerciseName: ex.name, sets, totalVolume: volume };
+      })
+      .filter(ex => ex.sets.length > 0);
     setSaving(true);
-    const saved = await addWorkoutSession({
-      workoutId: session.workoutId,
-      workoutName: session.workoutName,
-      date: getTodayString(),
-      durationMinutes: Math.max(Math.round((Date.now() - session.startTime) / 60000), 1),
-      exercises,
-      totalVolume,
-    });
+    let saved = null;
+    try {
+      saved = await addWorkoutSession({
+        workoutId: session.workoutId,
+        workoutName: session.workoutName,
+        date: getTodayString(),
+        durationMinutes: Math.max(Math.round((Date.now() - session.startTime) / 60000), 1),
+        exercises,
+        totalVolume,
+      });
+    } catch {
+      saved = null;
+    }
     setSaving(false);
     if (!saved) {
-      notifyError("Erro ao salvar treino");
+      // Mantém o treino em andamento (e o salvo no aparelho); sem XP.
+      notifyError("Treino não salvo. Tente de novo.");
       return;
     }
     notifySuccess(`Treino concluído! +${XP_PER_WORKOUT} XP`);
@@ -650,32 +747,42 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
   };
 
   const close = () =>
-    Alert.alert("Sair do treino", "O progresso desta sessão será perdido.", [
-      { text: "Continuar treinando", style: "cancel" },
-      { text: "Sair", style: "destructive", onPress: () => setSession(null) },
-    ]);
+    confirm({
+      title: "Sair do treino",
+      message: "O progresso desta sessão será perdido.",
+      confirmLabel: "Sair sem salvar",
+      cancelLabel: "Continuar treinando",
+      danger: true,
+      onConfirm: () => setSession(null),
+    });
+
+  const cycleType = (exIdx: number, setIdx: number, type: WorkoutSet["type"]) => {
+    const i = SET_TYPES.findIndex(t => t.value === type);
+    patchSet(exIdx, setIdx, { type: SET_TYPES[(i + 1) % SET_TYPES.length].value });
+  };
 
   return (
-    <Screen title={session.workoutName} subtitle={`EM TREINO · ${minutes} min`} right={<IconButton icon="close" label="Sair do treino" onPress={close} />}>
+    <Screen title={session.workoutName} subtitle={`EM TREINO · ${minutes} min · ${doneSets}/${totalSets} séries`} right={<IconButton icon="close" label="Sair do treino" onPress={close} />}>
       {session.exercises.map((exercise, exIdx) => {
         const last = getLastExercisePerformance(exercise.name);
         const lastSets = last?.sets ?? [];
-        const volume = exercise.sets.reduce((sum, s) => sum + Math.max(0, parseFloat(s.weight.replace(",", ".")) || 0) * toInt(s.reps), 0);
+        // Volume só das séries marcadas como feitas.
+        const volume = exercise.sets.reduce((sum, s) => (s.done ? sum + parseKg(s.weight) * toInt(s.reps) : sum), 0);
+        const done = exercise.sets.filter(s => s.done).length;
         return (
           <Card key={exercise.id}>
             <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Txt variant="h3">{exercise.name}</Txt>
                 <Txt variant="caption" muted>
-                  Volume: <Txt variant="caption" color={theme.primary} style={{ fontFamily: fonts.bodyBold }}>{volume.toFixed(0)}kg</Txt>
-                  {"   "}Séries: <Txt variant="caption" color={theme.primary} style={{ fontFamily: fonts.bodyBold }}>{exercise.sets.length}</Txt>
+                  Volume: <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodyBold }}>{volume.toFixed(0)}kg</Txt>
+                  {"   "}Feitas: <Txt variant="caption" color={theme.primaryInk} style={{ fontFamily: fonts.bodyBold }}>{done}/{exercise.sets.length}</Txt>
                 </Txt>
               </View>
-              {lastSets.length > 0 ? <Stamp label={`Último: ${lastSets[0]?.weight}kg`} tone="violet" /> : null}
               <Pressable
                 onPress={() => setSwapIdx(exIdx)}
                 accessibilityLabel={`Trocar ${exercise.name}`}
-                style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1, borderColor: theme.border }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, minHeight: 44, borderRadius: 22, borderWidth: 1, borderColor: theme.border }}
               >
                 <Ionicons name="swap-horizontal" size={15} color={theme.inkMuted} />
                 <Txt variant="label" color={theme.inkMuted}>
@@ -686,7 +793,10 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
 
             {lastSets.length > 0 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <View style={{ flexDirection: "row", gap: 8 }}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                  <Txt variant="caption" muted>
+                    Último treino
+                  </Txt>
                   {lastSets.map((s, i) => (
                     <View key={i} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: theme.raised }}>
                       <Txt variant="caption" style={{ fontFamily: fonts.bodySemi }}>
@@ -698,58 +808,87 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
               </ScrollView>
             ) : null}
 
-            {exercise.sets.map((set, setIdx) => (
-              <View key={setIdx} style={{ gap: 10, padding: 12, borderRadius: 12, backgroundColor: theme.raised }}>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                  <View style={{ width: 34, height: 34, borderRadius: 11, backgroundColor: theme.primary, alignItems: "center", justifyContent: "center" }}>
-                    <Txt style={{ fontFamily: fonts.bodyBold }} color="#fff">
+            {exercise.sets.map((set, setIdx) => {
+              const typeLabel = SET_TYPES.find(t => t.value === set.type)?.label ?? "Normal";
+              return (
+                <View
+                  key={setIdx}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingVertical: 4,
+                    paddingHorizontal: 6,
+                    borderRadius: 14,
+                    backgroundColor: set.done ? theme.primarySoft : theme.raised,
+                  }}
+                >
+                  <Pressable
+                    onPress={() => cycleType(exIdx, setIdx, set.type)}
+                    accessibilityLabel={`Série ${setIdx + 1}, tipo ${typeLabel}. Toque para mudar o tipo`}
+                    style={{ width: 40, minHeight: 44, borderRadius: 10, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <Txt style={{ fontFamily: fonts.bodyBold }} color={theme.primaryInk}>
                       {setIdx + 1}
                     </Txt>
-                  </View>
-                  <Pressable
-                    onPress={() => updateExercise(exIdx, exercise.sets.filter((_, i) => i !== setIdx))}
-                    accessibilityLabel={`Excluir série ${setIdx + 1}`}
-                    style={{ width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: `${theme.danger}14`, borderWidth: 1, borderColor: `${theme.danger}33` }}
-                  >
-                    <Ionicons name="trash-outline" size={14} color={theme.danger} />
+                    {set.type !== "normal" ? (
+                      <Txt variant="caption" muted style={{ fontSize: 10 }}>
+                        {typeLabel.slice(0, 4)}
+                      </Txt>
+                    ) : null}
                   </Pressable>
-                </View>
-                <Segmented
-                  kind="stamp"
-                  options={SET_TYPES}
-                  value={set.type}
-                  onChange={type => updateExercise(exIdx, exercise.sets.map((s, i) => (i === setIdx ? { ...s, type } : s)))}
-                />
-                <View style={{ flexDirection: "row", gap: 12 }}>
                   <View style={{ flex: 1 }}>
                     <Input
-                      label="Peso (kg)"
+                      accessibilityLabel={`Peso em quilos, série ${setIdx + 1}`}
+                      placeholder="kg"
                       value={set.weight}
                       keyboardType="decimal-pad"
-                      onChangeText={weight => updateExercise(exIdx, exercise.sets.map((s, i) => (i === setIdx ? { ...s, weight } : s)))}
+                      onChangeText={weight => patchSet(exIdx, setIdx, { weight })}
                     />
                   </View>
+                  <Txt muted>×</Txt>
                   <View style={{ flex: 1 }}>
                     <Input
-                      label="Repetições"
+                      accessibilityLabel={`Repetições, série ${setIdx + 1}`}
+                      placeholder="reps"
                       value={set.reps}
                       keyboardType="number-pad"
-                      onChangeText={reps => updateExercise(exIdx, exercise.sets.map((s, i) => (i === setIdx ? { ...s, reps } : s)))}
+                      onChangeText={reps => patchSet(exIdx, setIdx, { reps })}
                     />
                   </View>
+                  <Pressable
+                    onPress={() => patchSet(exIdx, setIdx, { done: !set.done })}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: set.done }}
+                    accessibilityLabel={`Série ${setIdx + 1} feita`}
+                    style={{ width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: set.done ? theme.primarySolid : "transparent", borderWidth: 1.5, borderColor: set.done ? theme.primarySolid : theme.border }}
+                  >
+                    <Ionicons name="checkmark" size={20} color={set.done ? "#fff" : theme.inkMuted} />
+                  </Pressable>
+                  <Pressable
+                    onPress={() => updateExercise(exIdx, exercise.sets.filter((_, i) => i !== setIdx))}
+                    accessibilityLabel={`Remover série ${setIdx + 1}`}
+                    style={{ width: 36, height: 44, alignItems: "center", justifyContent: "center" }}
+                  >
+                    <Ionicons name="close" size={16} color={theme.inkMuted} />
+                  </Pressable>
                 </View>
-              </View>
-            ))}
+              );
+            })}
             <Button
               label="+ Adicionar Série"
               variant="ghost"
               compact
-              onPress={() => updateExercise(exIdx, [...exercise.sets, { weight: "20", reps: "10", type: "normal" }])}
+              onPress={() => {
+                const prev = exercise.sets[exercise.sets.length - 1];
+                const next: LiveSet = prev ? { weight: prev.weight, reps: prev.reps, type: "normal", done: false } : blankSet(exercise.name, exercise.repMin, 0);
+                updateExercise(exIdx, [...exercise.sets, next]);
+              }}
             />
           </Card>
         );
       })}
-      <Button label={`Finalizar Treino (+${XP_PER_WORKOUT} XP)`} icon="checkmark-done" onPress={finish} loading={saving} />
+      <Button label={`Finalizar Treino (${doneSets} ${doneSets === 1 ? "série" : "séries"} · +${XP_PER_WORKOUT} XP)`} icon="checkmark-done" onPress={finish} loading={saving} />
       <SwapExerciseSheet
         exercise={swapIdx !== null ? session.exercises[swapIdx] ?? null : null}
         onClose={() => setSwapIdx(null)}

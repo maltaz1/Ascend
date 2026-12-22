@@ -8,7 +8,7 @@ import { fonts, useTheme, withAlpha } from "@/theme";
 import { SIDEBAR_WIDTH } from "./responsive";
 import { ProgressBar } from "./ui";
 
-const logo = require("../../assets/logo-taskbar.png");
+const logo = require("../../assets/logo-mark.png");
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type NavItem = { label: string; icon: IconName; href: string; section?: Section };
@@ -38,7 +38,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     title: "Você",
     items: [
       { label: "Eu", icon: "person-outline", href: "/eu", section: "eu" },
-      { label: "Dashboard", icon: "stats-chart-outline", href: "/dashboard", section: "dashboard" },
+      { label: "Desempenho", icon: "stats-chart-outline", href: "/dashboard", section: "dashboard" },
       { label: "Evolução", icon: "trending-up-outline", href: "/evolution", section: "evolution" },
       { label: "Conquistas", icon: "trophy-outline", href: "/achievements", section: "achievements" },
     ],
@@ -84,13 +84,11 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
   return (
     <View style={[styles.side, { width: SIDEBAR_WIDTH, backgroundColor: theme.bg, borderRightColor: theme.border }]}>
       <View style={styles.brand}>
-        <View style={[styles.brandMark, { backgroundColor: theme.primary }]}>
-          <Image source={logo} style={{ width: 20, height: 20, tintColor: "#fff" }} resizeMode="contain" />
-        </View>
+        <Image source={logo} style={{ width: 34, height: 34 }} resizeMode="contain" accessibilityLabel="Ascend" />
         <Text style={{ flex: 1, fontFamily: fonts.displaySemi, fontSize: 19, letterSpacing: -0.3, color: theme.ink }}>Ascend</Text>
         {isPro ? (
           <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8, backgroundColor: theme.primarySoft }}>
-            <Text style={{ fontFamily: fonts.bodySemi, fontSize: 11, color: theme.primaryInk }}>Pro</Text>
+            <Text style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: theme.primaryInk }}>Pro</Text>
           </View>
         ) : null}
       </View>
@@ -101,14 +99,14 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
         accessibilityLabel="Adicionar"
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
           styles.add,
-          { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1, transform: [{ translateY: hovered ? -1 : 0 }] },
+          { backgroundColor: theme.primarySolid, opacity: pressed ? 0.85 : 1, transform: [{ translateY: hovered ? -1 : 0 }] },
         ]}
       >
         <Ionicons name="add" size={20} color="#fff" />
         <Text style={{ flex: 1, fontFamily: fonts.bodySemi, fontSize: 14.5, color: "#fff" }}>Adicionar</Text>
       </Pressable>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 18 }} showsVerticalScrollIndicator={false}>
+      <ScrollView style={{ flex: 1, minHeight: 0 }} contentContainerStyle={{ gap: 18, paddingBottom: 10 }} showsVerticalScrollIndicator={false}>
         {NAV.map(group => (
           <View key={group.title} style={{ gap: 2 }}>
             <Text style={{ fontFamily: fonts.bodySemi, fontSize: 12, color: theme.inkMuted, opacity: 0.75, paddingHorizontal: 12, marginBottom: 4 }}>
@@ -119,7 +117,7 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
         ))}
       </ScrollView>
 
-      <View style={{ gap: 10 }}>
+      <View style={{ gap: 10, flexShrink: 0 }}>
         {item({ label: "Configurações", icon: "settings-outline", href: "/settings", section: "settings" })}
         <Pressable
           onPress={() => router.replace("/eu")}
@@ -148,7 +146,6 @@ export function Sidebar({ pathname, onAdd }: { pathname: string; onAdd: () => vo
 const styles = StyleSheet.create({
   side: { position: "absolute", top: 0, bottom: 0, left: 0, borderRightWidth: 1, paddingHorizontal: 14, paddingTop: 22, paddingBottom: 18, gap: 20 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6 },
-  brandMark: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   item: { flexDirection: "row", alignItems: "center", gap: 12, height: 38, paddingHorizontal: 12, borderRadius: 10, overflow: "hidden" },
   bar: { position: "absolute", left: 0, top: 9, bottom: 9, width: 3, borderRadius: 2 },
   add: { flexDirection: "row", alignItems: "center", gap: 10, height: 40, paddingHorizontal: 12, borderRadius: 12 },
