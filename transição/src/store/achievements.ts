@@ -1,5 +1,5 @@
 import { AppData } from "./types";
-import { getTodayString, toYYYYMMDD } from "./utils";
+import { getTodayString, parseLocalDate, toYYYYMMDD } from "./utils";
 
 const achievementPredicates: Record<string, (data: AppData) => boolean> = {
   tasks_1: data => data.user.totalTasksCompleted >= 1,
@@ -18,7 +18,7 @@ const achievementPredicates: Record<string, (data: AppData) => boolean> = {
       const today = getTodayString();
       let streak = 0;
       for (let offset = 0; offset < 7; offset += 1) {
-        const date = new Date(today);
+        const date = parseLocalDate(today);
         date.setDate(date.getDate() - offset);
         const dateKey = toYYYYMMDD(date);
         if (habit.completedDates.includes(dateKey)) {

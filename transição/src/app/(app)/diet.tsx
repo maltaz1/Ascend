@@ -17,7 +17,7 @@ import {
 } from "@/lib/store";
 import { calculateMacrosForQuantity, searchFoods, type FoodSearchResult } from "@/lib/foodApi";
 import { generateId } from "@/store/utils";
-import { notifyInfo, notifySuccess, notifyWarning } from "@/lib/notifications";
+import { notifyError, notifyInfo, notifySuccess, notifyWarning } from "@/lib/notifications";
 import { useStore } from "@/hooks/useStore";
 import { ProGate } from "@/components/ProGate";
 import { Button, Card, HeroCard, Input, Marginalia, ProgressBar, Screen, Segmented, Sheet, Txt } from "@/components/ui";
@@ -270,6 +270,7 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
   const [fat, setFat] = useState("");
   const [quantity, setQuantity] = useState("100");
   const [calculating, setCalculating] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [suggestions, setSuggestions] = useState<FoodSearchResult[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const typingRef = useRef(true);
@@ -403,18 +404,25 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
   };
 
   const save = async () => {
-    if (!type || foods.length === 0) return;
-    await addMeal({
-      type,
-      date: getTodayString(),
-      foods,
-      totalCalories: foods.reduce((s, f) => s + f.calories, 0),
-      totalProtein: foods.reduce((s, f) => s + f.protein, 0),
-      totalCarbs: foods.reduce((s, f) => s + f.carbs, 0),
-      totalFat: foods.reduce((s, f) => s + f.fat, 0),
-    });
-    notifySuccess("Refeição adicionada!");
-    close();
+    if (!type || foods.length === 0 || saving) return;
+    setSaving(true);
+    try {
+      await addMeal({
+        type,
+        date: getTodayString(),
+        foods,
+        totalCalories: foods.reduce((s, f) => s + f.calories, 0),
+        totalProtein: foods.reduce((s, f) => s + f.protein, 0),
+        totalCarbs: foods.reduce((s, f) => s + f.carbs, 0),
+        totalFat: foods.reduce((s, f) => s + f.fat, 0),
+      });
+      notifySuccess("Refeição adicionada!");
+      close();
+    } catch (error) {
+      // A folha fica aberta, com os alimentos, para tentar de novo.
+      notifyError("Erro ao salvar", error instanceof Error ? error.message : undefined);
+    }
+    setSaving(false);
   };
 
   const numberField = (label: string, value: string, set: (v: string) => void, placeholder: string, manual = true) => (
@@ -503,7 +511,7 @@ function AddFoodSheet({ type, onClose }: { type: MealType | null; onClose: () =>
           ))}
         </Card>
       ) : null}
-      <Button label="Salvar Refeição" onPress={save} disabled={foods.length === 0} />
+      <Button label="Salvar Refeição" onPress={save} loading={saving} disabled={foods.length === 0} />
     </Sheet>
   );
 }

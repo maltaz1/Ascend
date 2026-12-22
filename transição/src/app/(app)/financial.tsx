@@ -179,7 +179,7 @@ function Financial() {
               <View key={c.name} style={{ gap: 6 }}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                   <Ionicons name={ICONS[c.name] ?? "receipt-outline"} size={16} color={theme.inkMuted} />
-                  <Txt variant="label" color={c.color} style={{ flex: 1 }} numberOfLines={1}>
+                  <Txt variant="label" color={c.color} style={{ flex: 1 }} numberOfLines={2}>
                     {c.name}
                   </Txt>
                   <Txt variant="mono" color={c.color}>
@@ -205,10 +205,10 @@ function Financial() {
                 <Ionicons name={ICONS[t.category ?? ""] ?? (t.type === "income" ? "cash-outline" : "receipt-outline")} size={22} color={theme.inkMuted} />
               </View>
               <View style={{ flex: 1 }}>
-                <Txt variant="bodyStrong" numberOfLines={1}>
+                <Txt variant="bodyStrong" numberOfLines={2}>
                   {t.title}
                 </Txt>
-                <Txt variant="caption" muted numberOfLines={1}>
+                <Txt variant="caption" muted numberOfLines={2}>
                   {t.category ?? "Sem categoria"}
                 </Txt>
               </View>

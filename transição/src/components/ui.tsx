@@ -338,7 +338,7 @@ export function Screen({
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
           {title ? (
-            <Txt variant="hero" numberOfLines={1}>
+            <Txt variant="hero" numberOfLines={2}>
               {title}
             </Txt>
           ) : null}

@@ -64,6 +64,8 @@ export function TimeField({ value, onChange, label = "Horário (opcional)", onIn
   const finish = () => {
     const digits = draft.replace(/\D/g, "");
     const parsed = parseDigits(digits);
+    // Horário completo e inválido fica na tela: apagar aqui liberava o "salvar" sem horário.
+    if (digits.length === 4 && !parsed) return;
     if (parsed) onChange(parsed);
     setDraft(parsed ?? value ?? "");
   };

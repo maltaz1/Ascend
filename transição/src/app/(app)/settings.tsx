@@ -55,6 +55,8 @@ export default function SettingsScreen() {
   const [name, setName] = useState(data.user.name);
   const [bio, setBio] = useState("");
   const [avatar, setAvatar] = useState<string | null>(null);
+  // O cartão mostra o que está salvo; name, bio e avatar são o rascunho do formulário.
+  const [saved, setSaved] = useState<{ name: string; bio: string; avatar: string | null }>({ name: data.user.name, bio: "", avatar: null });
   const [animations, setAnimations] = useState(animationsEnabled());
   const [reminders, setReminders] = useState(loadReminderPrefs);
   const [taskAlerts, setTaskAlertsState] = useState(taskAlertsOn);
@@ -87,6 +89,7 @@ export default function SettingsScreen() {
         if (row.name) setName(row.name);
         setBio(row.bio || "");
         setAvatar(row.avatar_url || null);
+        setSaved(current => ({ name: row.name || current.name, bio: row.bio || "", avatar: row.avatar_url || null }));
       });
   }, [user]);
 
@@ -138,6 +141,7 @@ export default function SettingsScreen() {
     if (error) notifyError("Erro ao salvar perfil", error.message);
     else {
       notifySuccess("Perfil salvo!");
+      setSaved({ name: name.trim(), bio, avatar });
       setShowProfile(false);
     }
   };
@@ -307,15 +311,23 @@ export default function SettingsScreen() {
     </View>
   );
 
-  const initial = (name.trim() || user?.email || "U").trim().charAt(0).toUpperCase();
+  const initial = (saved.name.trim() || user?.email || "U").trim().charAt(0).toUpperCase();
+
+  // Abre o formulário sempre a partir do que está salvo (descarta rascunho antigo).
+  const openProfile = () => {
+    setName(saved.name);
+    setBio(saved.bio);
+    setAvatar(saved.avatar);
+    setShowProfile(true);
+  };
 
   return (
     <Screen title="Configurações" narrow>
       {/* 1. Perfil: um cartão só; o formulário abre num pop-up. */}
       <Card tone={isPro ? "violet" : undefined}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-          {avatar ? (
-            <Image source={{ uri: avatar }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: theme.border }} accessibilityLabel="Sua foto" />
+          {saved.avatar ? (
+            <Image source={{ uri: saved.avatar }} style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 2, borderColor: theme.border }} accessibilityLabel="Sua foto" />
           ) : (
             <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: theme.primarySolid, alignItems: "center", justifyContent: "center" }}>
               <Txt variant="h1" color="#fff">
@@ -324,16 +336,16 @@ export default function SettingsScreen() {
             </View>
           )}
           <View style={{ flex: 1, gap: 4 }}>
-            <Txt variant="h2">{name || "Usuário"}</Txt>
+            <Txt variant="h2">{saved.name || "Usuário"}</Txt>
             <Txt variant="caption" muted numberOfLines={2}>
-              {bio || user?.email || "Sem bio definida"}
+              {saved.bio || user?.email || "Sem bio definida"}
             </Txt>
             <View style={{ alignSelf: "flex-start" }}>
               <Badge label={isPro ? "Ascend PRO" : "Ascend Free"} solid={isPro} />
             </View>
           </View>
         </View>
-        <Button label="Editar perfil" icon="create-outline" variant="soft" compact onPress={() => setShowProfile(true)} />
+        <Button label="Editar perfil" icon="create-outline" variant="soft" compact onPress={openProfile} />
       </Card>
 
       {founder ? (

@@ -843,7 +843,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
                       placeholder="kg"
                       value={set.weight}
                       keyboardType="decimal-pad"
-                      onChangeText={weight => patchSet(exIdx, setIdx, { weight })}
+                      onChangeText={weight => patchSet(exIdx, setIdx, { weight: weight.replace(/[^\d.,]/g, "") })}
                     />
                   </View>
                   <Txt muted>×</Txt>
@@ -853,7 +853,7 @@ function ActiveSession({ session, setSession }: { session: InProgress; setSessio
                       placeholder="reps"
                       value={set.reps}
                       keyboardType="number-pad"
-                      onChangeText={reps => patchSet(exIdx, setIdx, { reps })}
+                      onChangeText={reps => patchSet(exIdx, setIdx, { reps: reps.replace(/\D/g, "") })}
                     />
                   </View>
                   <Pressable

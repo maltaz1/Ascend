@@ -401,6 +401,8 @@ function AppointmentSheet({
   const [description, setDescription] = useState("");
   const [startTime, setStartTime] = useState<string | null>("09:00");
   const [endTime, setEndTime] = useState<string | null>("10:00");
+  const [startInvalid, setStartInvalid] = useState(false);
+  const [endInvalid, setEndInvalid] = useState(false);
   const [category, setCategory] = useState<string>("");
   const [saving, setSaving] = useState(false);
   const [lastOpened, setLastOpened] = useState<string | null>(null);
@@ -419,7 +421,8 @@ function AppointmentSheet({
   }
 
   const complete = !!startTime && !!endTime;
-  const valid = complete && endTime > startTime;
+  const typedInvalid = startInvalid || endInvalid;
+  const valid = complete && !typedInvalid && endTime > startTime;
 
   const save = async () => {
     if (!title.trim()) {
@@ -456,9 +459,9 @@ function AppointmentSheet({
         {new Date(`${appointment?.date ?? date}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })}
       </Txt>
       <Input label="Título *" value={title} onChangeText={setTitle} placeholder="Ex: Reunião com cliente" />
-      <TimeField label="Início" value={startTime} onChange={setStartTime} />
-      <TimeField label="Término" value={endTime} onChange={setEndTime} />
-      {!valid && (
+      <TimeField label="Início" value={startTime} onChange={setStartTime} onInvalidChange={setStartInvalid} />
+      <TimeField label="Término" value={endTime} onChange={setEndTime} onInvalidChange={setEndInvalid} />
+      {!valid && !typedInvalid && (
         <Txt variant="caption" color={theme.danger}>
           {complete ? "Hora de término deve ser após a hora de início" : "Escolha o início e o término (de 00:00 a 23:59)"}
         </Txt>

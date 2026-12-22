@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { DietSettings, Meal } from "./types";
 import { _data, notify, persistState } from "./state";
-import { generateId, getTodayString } from "./utils";
+import { getTodayString } from "./utils";
 
 export async function loadDietData(): Promise<void> {
   console.log("[loadDietData] Iniciando carregamento de dados de dieta...");
@@ -95,77 +95,51 @@ export async function loadDietData(): Promise<void> {
 }
 
 export async function addMeal(meal: Omit<Meal, "id" | "timestamp">): Promise<void> {
-  const optimisticMeal: Meal = {
-    id: generateId(),
-    type: meal.type,
-    date: meal.date,
-    foods: meal.foods,
-    totalCalories: meal.totalCalories,
-    totalProtein: meal.totalProtein,
-    totalCarbs: meal.totalCarbs,
-    totalFat: meal.totalFat,
-    timestamp: new Date().toISOString(),
-  };
+  // Grava primeiro; só depois entra na lista. Em falha, lança erro para a tela.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  _data.diet.meals.push(optimisticMeal);
+  if (!user) {
+    console.error("Usuário não encontrado");
+    throw new Error("Entre na sua conta e tente de novo.");
+  }
+
+  const { data, error } = await supabase
+    .from("meals")
+    .insert([
+      {
+        user_id: user.id,
+        type: meal.type,
+        date: meal.date,
+        foods: meal.foods,
+        total_calories: meal.totalCalories,
+        total_protein: meal.totalProtein,
+        total_carbs: meal.totalCarbs,
+        total_fat: meal.totalFat,
+      },
+    ])
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.error("Erro ao adicionar refeição:", error);
+    throw new Error("Não foi possível gravar agora. Tente de novo.");
+  }
+
+  _data.diet.meals.push({
+    id: data.id,
+    type: data.type,
+    date: data.date,
+    foods: data.foods,
+    totalCalories: data.total_calories,
+    totalProtein: data.total_protein,
+    totalCarbs: data.total_carbs,
+    totalFat: data.total_fat,
+    timestamp: new Date().toISOString(),
+  });
   notify();
   persistState();
-
-  void (async () => {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      console.error("Usuário não encontrado");
-      _data.diet.meals = _data.diet.meals.filter(item => item.id !== optimisticMeal.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const { data, error } = await supabase
-      .from("meals")
-      .insert([
-        {
-          user_id: user.id,
-          type: meal.type,
-          date: meal.date,
-          foods: meal.foods,
-          total_calories: meal.totalCalories,
-          total_protein: meal.totalProtein,
-          total_carbs: meal.totalCarbs,
-          total_fat: meal.totalFat,
-        },
-      ])
-      .select()
-      .single();
-
-    if (error || !data) {
-      console.error("Erro ao adicionar refeição:", error);
-      _data.diet.meals = _data.diet.meals.filter(item => item.id !== optimisticMeal.id);
-      notify();
-      persistState();
-      return;
-    }
-
-    const index = _data.diet.meals.findIndex(item => item.id === optimisticMeal.id);
-    if (index !== -1) {
-      _data.diet.meals[index] = {
-        id: data.id,
-        type: data.type,
-        date: data.date,
-        foods: data.foods,
-        totalCalories: data.total_calories,
-        totalProtein: data.total_protein,
-        totalCarbs: data.total_carbs,
-        totalFat: data.total_fat,
-        timestamp: optimisticMeal.timestamp,
-      };
-      notify();
-      persistState();
-    }
-  })();
 }
 
 export function getMealsForDate(date: string): Meal[] {
