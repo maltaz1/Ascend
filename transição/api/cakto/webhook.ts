@@ -31,19 +31,16 @@ async function getRawBody(readable: any): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-function verifySignature(payload: string, signature: string, secret: string): boolean {
-  const hmac = crypto.createHmac("sha256", secret);
-  const digest = hmac.update(payload).digest("hex");
-  
-  // Trata tanto a assinatura pura quanto a prefixada com 'sha256='
-  const cleanSignature = signature.startsWith("sha256=") 
-    ? signature.substring(7) 
-    : signature;
-
+// A Cakto manda "v1=<hex>": HMAC-SHA256 de "<timestamp>.<corpo cru>".
+// https://docs.cakto.com.br/conceitos/webhooks
+function verifySignature(timestamp: string, body: Buffer, header: string, secret: string): boolean {
+  const digest = crypto.createHmac("sha256", secret).update(`${timestamp}.`).update(body).digest("hex");
+  const expected = Buffer.from(`v1=${digest}`);
   // Comparação em tempo constante (evita descobrir a assinatura por timing).
-  const a = Buffer.from(digest, "utf8");
-  const b = Buffer.from(cleanSignature, "utf8");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return header.split(",").some(part => {
+    const received = Buffer.from(part.trim());
+    return received.length === expected.length && crypto.timingSafeEqual(received, expected);
+  });
 }
 
 // "fulano@gmail.com" -> "fu***@gmail.com" (logs sem dado pessoal completo).
@@ -58,7 +55,7 @@ function maskEmail(email: string): string {
 function minimalPayload(payload: any) {
   const data = payload?.data ?? {};
   return {
-    id: payload?.id ?? null,
+    id: data.id ?? null,
     event: payload?.event ?? null,
     status: data.status ?? null,
     order_id: data.id ?? null,
@@ -73,19 +70,7 @@ function determineIsPro(event: string, status: string): boolean | null {
   const normalizedEvent = event.toLowerCase();
   const normalizedStatus = status.toLowerCase();
 
-  if (
-    normalizedEvent.includes("purchase") ||
-    normalizedEvent.includes("payment") ||
-    normalizedEvent.includes("subscription") ||
-    normalizedEvent.includes("renew")
-  ) {
-    if (
-      ["paid", "approved", "active", "completed"].includes(normalizedStatus)
-    ) {
-      return true;
-    }
-  }
-
+  // Primeiro o que tira o PRO: um cancelamento pode vir com status "paid".
   if (
     normalizedEvent.includes("refund") ||
     normalizedEvent.includes("cancel") ||
@@ -93,6 +78,17 @@ function determineIsPro(event: string, status: string): boolean | null {
     normalizedEvent.includes("expired")
   ) {
     return false;
+  }
+
+  if (
+    normalizedEvent.includes("purchase") ||
+    normalizedEvent.includes("payment") ||
+    normalizedEvent.includes("subscription") ||
+    normalizedEvent.includes("renew")
+  ) {
+    if (["paid", "approved", "active", "completed"].includes(normalizedStatus)) {
+      return true;
+    }
   }
 
   return null;
@@ -113,38 +109,22 @@ export default async function handler(req: any, res: any) {
     const rawBody = await getRawBody(req);
     const bodyString = rawBody.toString("utf-8");
     const signature = req.headers["x-cakto-signature"];
+    const timestamp = req.headers["x-cakto-timestamp"];
 
-    if (!signature || !verifySignature(bodyString, signature as string, CAKTO_WEBHOOK_SECRET)) {
+    if (
+      typeof signature !== "string" ||
+      typeof timestamp !== "string" ||
+      !verifySignature(timestamp, rawBody, signature, CAKTO_WEBHOOK_SECRET)
+    ) {
       console.error("[CAKTO] Assinatura inválida ou ausente");
       return res.status(401).json({ ok: false, error: "Não autorizado" });
     }
 
-    // 1b. Validação de timestamp (anti-replay).
-    // O header X-Cakto-Timestamp é enviado pela Cakto em segundos.
-    // Se ausente (proteção contra erros de integração), aceitamos o
-    // evento mas registramos um aviso.
-    const tsHeader = req.headers["x-cakto-timestamp"];
-    if (tsHeader) {
-      const eventTimeMs = Number(tsHeader) * 1000;
-      if (!Number.isFinite(eventTimeMs) || eventTimeMs <= 0) {
-        console.warn("[CAKTO] X-Cakto-Timestamp inválido:", tsHeader);
-        return res
-          .status(400)
-          .json({ ok: false, error: "Timestamp do evento inválido" });
-      }
-      const ageMs = Math.abs(Date.now() - eventTimeMs);
-      if (ageMs > MAX_TIMESTAMP_AGE_MS) {
-        console.error(
-          `[CAKTO] Evento muito antigo (${Math.round(
-            ageMs / 1000
-          )}s) — possível replay`
-        );
-        return res
-          .status(400)
-          .json({ ok: false, error: "Evento expirado (replay detectado)" });
-      }
-    } else {
-      console.warn("[CAKTO] X-Cakto-Timestamp ausente — assumindo confiabilidade da fonte");
+    // 1b. Anti-replay: o timestamp (em segundos) faz parte da assinatura.
+    const ageMs = Math.abs(Date.now() - Number(timestamp) * 1000);
+    if (!Number.isFinite(ageMs) || ageMs > MAX_TIMESTAMP_AGE_MS) {
+      console.error("[CAKTO] Evento expirado ou com timestamp inválido");
+      return res.status(400).json({ ok: false, error: "Evento expirado (replay detectado)" });
     }
 
     const payload = JSON.parse(bodyString);
@@ -152,12 +132,11 @@ export default async function handler(req: any, res: any) {
     const data = payload.data || {};
     const email = data.customer?.email?.trim();
     
-    // Identificador único do evento na Cakto para idempotência
-    const eventId = payload.id; 
-
-    if (!eventId) {
-      return res.status(400).json({ ok: false, error: "ID do evento ausente no payload" });
+    // O corpo da Cakto não tem id de evento; o par evento + pedido identifica a entrega.
+    if (!data.id) {
+      return res.status(400).json({ ok: false, error: "ID do pedido ausente no payload" });
     }
+    const eventId = `${event}:${data.id}`;
 
     if (!email) {
       return res.status(400).json({ ok: false, error: "Email do cliente ausente" });
