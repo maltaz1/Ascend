@@ -41,8 +41,8 @@ export function Landscape({
       <Svg width="100%" height="100%" style={StyleSheet.absoluteFill}>
         <Defs>
           <LinearGradient id={`${id}dim`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#0f0d18" stopOpacity={Math.min(1, dim + 0.2)} />
-            <Stop offset="1" stopColor="#0f0d18" stopOpacity={dim} />
+            <Stop offset="0" stopColor="#0a0d0c" stopOpacity={Math.min(1, dim + 0.2)} />
+            <Stop offset="1" stopColor="#0a0d0c" stopOpacity={dim} />
           </LinearGradient>
           {fadeTo ? (
             <LinearGradient id={`${id}fade`} x1="0" y1="0" x2="0" y2="1">

@@ -34,7 +34,7 @@ import { Glyph } from "@/components/Glyph";
 const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const EMOJIS = ["🏃", "📚", "💪", "🧘", "💧", "🥗", "😴", "✍️", "🎵", "🧹", "💊", "🌿", "🧠", "🙏", "🎯"];
 // Mesmas "tintas" do formulário do web.
-const COLORS = ["var(--accent)", "var(--primary)", "#a78bfa", "#7c3aed", "#6d28d9", "#c084fc", "#ddd6fe"];
+const COLORS = ["var(--accent)", "var(--primary)", "#5fd0a3", "#1d7358", "#155a44", "#e06a50", "#c98a10"];
 const WEEK_DAYS = ["D", "S", "T", "Q", "Q", "S", "S"];
 
 // Visão escolhida (cards ou tabela) dura a sessão, como o sessionStorage do web.

@@ -44,7 +44,7 @@ export const Radar = memo(function Radar({ stats, onPick }: { stats: AttrStat[];
         const [x, y] = pt(a.angle, 1);
         return <Line key={a.id} x1={cx} y1={cy} x2={x} y2={y} stroke={theme.border} strokeWidth={1} />;
       })}
-      <Polygon points={stats.map(s => pt(s.attr.angle, radius(s)).join(",")).join(" ")} fill="rgba(139,92,246,0.28)" stroke={theme.primary} strokeWidth={2.5} strokeLinejoin="round" />
+      <Polygon points={stats.map(s => pt(s.attr.angle, radius(s)).join(",")).join(" ")} fill="rgba(35, 136, 95,0.28)" stroke={theme.primary} strokeWidth={2.5} strokeLinejoin="round" />
       {stats.map(s => {
         const [x, y] = pt(s.attr.angle, radius(s));
         const [lx, ly] = pt(s.attr.angle, 1.3);
@@ -185,7 +185,7 @@ export const BranchTree = memo(function BranchTree({ attr, comp, onPick }: { att
                 <Circle cx={x} cy={y} r={R + 12} fill={attr.color} opacity={0.1} />
                 <Circle cx={x} cy={y} r={R + 7} fill={attr.color} opacity={0.18} />
                 <Circle cx={x} cy={y} r={R + 2} fill={attr.color} opacity={0.3} />
-                <Path d={starPath(x, y, R)} fill={theme.mode === "dark" ? "#f3edff" : "#ffffff"} stroke={attr.color} strokeWidth={1.4} strokeLinejoin="round" />
+                <Path d={starPath(x, y, R)} fill={theme.mode === "dark" ? "#e9faf3" : "#ffffff"} stroke={attr.color} strokeWidth={1.4} strokeLinejoin="round" />
               </>
             ) : st === "active" ? (
               <>

@@ -406,7 +406,7 @@ export function Screen({
   );
 }
 
-// Botão flutuante roxo "+" (canto inferior direito), acima da barra inferior.
+// Botão flutuante "+" (canto inferior direito), acima da barra inferior.
 export function Fab({ onPress, label, icon = "add" }: { onPress: () => void; label: string; icon?: IconName }) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -527,7 +527,7 @@ export function Card({
   );
 }
 
-// Cartão de destaque (progresso do dia, saldo, nível): roxo escuro sólido.
+// Cartão de destaque (progresso do dia, saldo, nível): verde escuro sólido.
 export function HeroCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const theme = useTheme();
   return (
@@ -673,7 +673,7 @@ export function Button({
   const theme = useTheme();
   // Variantes de cor são sólidas com texto branco (contraste >= 4,5:1 nos dois temas).
   // Só "soft", "ghost" e o desabilitado continuam no vidro neutro.
-  const solids = { primary: theme.primarySolid, accent: "#5b21b6", orange: "#6d28d9", danger: theme.dangerSolid, soft: undefined, ghost: undefined };
+  const solids = { primary: theme.primarySolid, accent: "#124b39", orange: "#155a44", danger: theme.dangerSolid, soft: undefined, ghost: undefined };
   const solid = disabled ? undefined : solids[variant];
   const fg = disabled ? theme.inkMuted : solid ? "#fff" : variant === "soft" ? theme.primaryInk : theme.ink;
   const height = compact ? 38 : 46;
@@ -832,7 +832,7 @@ export function Input({
   );
 }
 
-// Filtros: "stamp" = carimbos em caixa alta (TODAS / PENDENTES), "pill" = alternador roxo (Diário / Semanal).
+// Filtros: "stamp" = carimbos em caixa alta (TODAS / PENDENTES), "pill" = alternador (Diário / Semanal).
 export function Segmented<T extends string | number>({
   options,
   value,
@@ -1172,7 +1172,7 @@ const styles = StyleSheet.create({
   buttonPress: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 18 },
   fill: { flex: 1, alignSelf: "stretch", alignItems: "center", justifyContent: "center" },
   buttonGlow: {
-    shadowColor: "#8b5cf6",
+    shadowColor: "#23885f",
     shadowOpacity: 0.3,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },

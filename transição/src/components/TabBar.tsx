@@ -28,12 +28,12 @@ const TABS: { key: string; label: string; icon: IconName; href: string; paths: s
 ];
 
 const QUICK_ADD: { label: string; icon: IconName; color: string; href: string }[] = [
-  { label: "Tarefa", icon: "checkmark-circle-outline", color: "#8b5cf6", href: "/tasks?novo=1" },
-  { label: "Hábito", icon: "flame-outline", color: "#c4b5fd", href: "/habits?novo=1" },
-  { label: "Meta", icon: "radio-button-on-outline", color: "#c084fc", href: "/goals?novo=1" },
-  { label: "Refeição", icon: "restaurant-outline", color: "#a78bfa", href: "/diet?novo=1" },
-  { label: "Transação", icon: "wallet-outline", color: "#818cf8", href: "/financial?novo=1" },
-  { label: "Nota", icon: "document-text-outline", color: "#ddd6fe", href: "/notes?novo=1" },
+  { label: "Tarefa", icon: "checkmark-circle-outline", color: "#23885f", href: "/tasks?novo=1" },
+  { label: "Hábito", icon: "flame-outline", color: "#9fe3c6", href: "/habits?novo=1" },
+  { label: "Meta", icon: "radio-button-on-outline", color: "#e06a50", href: "/goals?novo=1" },
+  { label: "Refeição", icon: "restaurant-outline", color: "#5fd0a3", href: "/diet?novo=1" },
+  { label: "Transação", icon: "wallet-outline", color: "#3fae9a", href: "/financial?novo=1" },
+  { label: "Nota", icon: "document-text-outline", color: "#d3f3e5", href: "/notes?novo=1" },
 ];
 
 function isActive(paths: string[], pathname: string) {

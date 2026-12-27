@@ -109,27 +109,27 @@ export interface FinancialState {
 // ============================================================================
 
 export const DEFAULT_EXPENSE_CATEGORIES: FinancialCategory[] = [
-  { id: 'food', name: 'Alimentação', type: 'saída', color: '#c4b5fd', icon: '🍔' },
-  { id: 'transport', name: 'Transporte', type: 'saída', color: '#8B5CF6', icon: '🚗' },
-  { id: 'entertainment', name: 'Lazer', type: 'saída', color: '#c084fc', icon: '🎮' },
-  { id: 'utilities', name: 'Contas', type: 'saída', color: '#a78bfa', icon: '💡' },
-  { id: 'health', name: 'Saúde', type: 'saída', color: '#6d28d9', icon: '🏥' },
-  { id: 'education', name: 'Educação', type: 'saída', color: '#8B5CF6', icon: '📚' },
-  { id: 'shopping', name: 'Compras', type: 'saída', color: '#ddd6fe', icon: '🛍️' },
+  { id: 'food', name: 'Alimentação', type: 'saída', color: '#9fe3c6', icon: '🍔' },
+  { id: 'transport', name: 'Transporte', type: 'saída', color: '#23885f', icon: '🚗' },
+  { id: 'entertainment', name: 'Lazer', type: 'saída', color: '#e06a50', icon: '🎮' },
+  { id: 'utilities', name: 'Contas', type: 'saída', color: '#5fd0a3', icon: '💡' },
+  { id: 'health', name: 'Saúde', type: 'saída', color: '#155a44', icon: '🏥' },
+  { id: 'education', name: 'Educação', type: 'saída', color: '#23885f', icon: '📚' },
+  { id: 'shopping', name: 'Compras', type: 'saída', color: '#4a7fc0', icon: '🛍️' },
   { id: 'other_expense', name: 'Outros', type: 'saída', color: '#6B7280', icon: '📌' },
 ];
 
 export const DEFAULT_INCOME_CATEGORIES: FinancialCategory[] = [
-  { id: 'salary', name: 'Salário', type: 'entrada', color: '#a78bfa', icon: '💰' },
-  { id: 'freelance', name: 'Freelance', type: 'entrada', color: '#c4b5fd', icon: '💻' },
-  { id: 'investment', name: 'Investimento', type: 'entrada', color: '#8B5CF6', icon: '📈' },
-  { id: 'gift', name: 'Presente', type: 'entrada', color: '#c084fc', icon: '🎁' },
+  { id: 'salary', name: 'Salário', type: 'entrada', color: '#5fd0a3', icon: '💰' },
+  { id: 'freelance', name: 'Freelance', type: 'entrada', color: '#9fe3c6', icon: '💻' },
+  { id: 'investment', name: 'Investimento', type: 'entrada', color: '#23885f', icon: '📈' },
+  { id: 'gift', name: 'Presente', type: 'entrada', color: '#e06a50', icon: '🎁' },
   { id: 'other_income', name: 'Outros', type: 'entrada', color: '#6B7280', icon: '📌' },
 ];
 
 export const DEFAULT_ACCOUNTS: FinancialAccount[] = [
-  { id: 'wallet', name: 'Carteira', balance: 0, type: 'carteira', color: '#c4b5fd' },
-  { id: 'bank', name: 'Banco', balance: 0, type: 'banco', color: '#8B5CF6' },
+  { id: 'wallet', name: 'Carteira', balance: 0, type: 'carteira', color: '#9fe3c6' },
+  { id: 'bank', name: 'Banco', balance: 0, type: 'banco', color: '#23885f' },
 ];
 
 // ============================================================================

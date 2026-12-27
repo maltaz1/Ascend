@@ -115,7 +115,7 @@ export default function DashboardScreen() {
 
   const periodSeries = [
     { key: "tasks", label: "Tarefas", color: theme.primary },
-    { key: "habits", label: "Hábitos", color: "#a78bfa" },
+    { key: "habits", label: "Hábitos", color: "#5fd0a3" },
   ];
   const downTone = theme.inkMuted;
 

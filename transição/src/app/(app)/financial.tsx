@@ -36,7 +36,7 @@ const INCOME_CATEGORIES: { name: string; icon: IconName }[] = [
   { name: "Outros", icon: "apps-outline" },
 ];
 const ICONS: Record<string, IconName> = Object.fromEntries([...EXPENSE_CATEGORIES, ...INCOME_CATEGORIES].map(c => [c.name, c.icon]));
-const CHART_COLORS = ["var(--primary)", "#c084fc", "var(--accent)", "#a78bfa", "#ddd6fe", "#7c3aed", "#6d28d9", "#6366F1"];
+const CHART_COLORS = ["var(--primary)", "#e06a50", "var(--accent)", "#c98a10", "#4a7fc0", "#2f8f83", "#b4472f", "#7a8b84"];
 const longDay = (key: string) => new Date(`${key}T12:00:00`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" }).replace(".", "");
 
 export default function FinancialScreen() {
@@ -124,38 +124,38 @@ function Financial() {
       <HeroCard>
         <View style={{ gap: 12 }}>
           <View style={{ gap: 2 }}>
-            <Txt variant="caption" color="#ddd6fe">
+            <Txt variant="caption" color={theme.inkMuted}>
               Saldo de {ref.toLocaleDateString("pt-BR", { month: "long" })}
             </Txt>
-            <Txt style={{ fontSize: 34, fontWeight: "700" }} color="#fff" numberOfLines={1} adjustsFontSizeToFit>
+            <Txt style={{ fontSize: 34, fontWeight: "700" }} color={theme.ink} numberOfLines={1} adjustsFontSizeToFit>
               {formatCurrency(income - expense)}
             </Txt>
           </View>
           <Pressable
             onPress={() => setShowCalendar(true)}
             accessibilityLabel={`Escolher dia. Dia atual: ${longDay(selected)}`}
-            style={{ alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 12, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }}
+            style={{ alignSelf: "flex-start", minHeight: 44, paddingHorizontal: 12, borderRadius: 14, flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: theme.heroBorder }}
           >
-            <Ionicons name="calendar-outline" size={18} color="#fff" />
-            <Txt variant="label" color="#fff">
+            <Ionicons name="calendar-outline" size={18} color={theme.ink} />
+            <Txt variant="label" color={theme.ink}>
               {longDay(selected)}
             </Txt>
           </Pressable>
         </View>
         <View style={{ flexDirection: "row", gap: 12 }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="caption" color="#ddd6fe">
+            <Txt variant="caption" color={theme.inkMuted}>
               Entradas
             </Txt>
-            <Txt variant="label" color="#86efac" style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
+            <Txt variant="label" color={theme.success} style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
               {formatCurrency(income)}
             </Txt>
           </View>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="caption" color="#ddd6fe">
+            <Txt variant="caption" color={theme.inkMuted}>
               Gastos
             </Txt>
-            <Txt variant="label" color="#fca5a5" style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
+            <Txt variant="label" color={theme.danger} style={{ fontWeight: "700" }} numberOfLines={1} adjustsFontSizeToFit>
               {formatCurrency(expense)}
             </Txt>
           </View>
@@ -266,10 +266,10 @@ function Comparison({ label, current, previous }: { label: string; current: numb
           borderRadius: 8,
           borderWidth: 1,
           borderColor: `${color}66`,
-          backgroundColor: theme.mode === "dark" ? (up ? "#f3e8ff" : "#ede9fe") : `${color}14`,
+          backgroundColor: theme.mode === "dark" ? (up ? "#e3f6ee" : "#e3f6ee") : `${color}14`,
         }}
       >
-        <Txt variant="mono" color={up ? "#7e22ce" : "#6d28d9"} style={{ fontWeight: "500" }}>
+        <Txt variant="mono" color={up ? "#155a44" : "#155a44"} style={{ fontWeight: "500" }}>
           {`${up ? "↑" : delta < 0 ? "↓" : "="} ${Math.abs(delta).toFixed(1).replace(".", ",")}% ${up ? "maior" : delta < 0 ? "menor" : "igual"}`}
         </Txt>
       </View>
