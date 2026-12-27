@@ -259,13 +259,13 @@ function Academy() {
         <>
           {todayWorkout ? (
             <HeroCard>
-              <Txt variant="caption" color={theme.inkMuted}>
+              <Txt variant="caption" color="#ddd6fe">
                 Treino de hoje
               </Txt>
-              <Txt variant="h2" color={theme.ink}>
+              <Txt variant="h2" color="#fff">
                 {todayWorkout.name}
               </Txt>
-              <Txt variant="caption" color={theme.inkMuted}>
+              <Txt variant="caption" color="#ddd6fe">
                 {todayWorkout.exercises?.length || 0} {(todayWorkout.exercises?.length || 0) === 1 ? "exercício" : "exercícios"}
               </Txt>
               <Button label="Iniciar treino" icon="play" onPress={() => startWorkout(todayWorkout)} />

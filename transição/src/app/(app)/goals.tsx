@@ -16,7 +16,7 @@ import { Glyph } from "@/components/Glyph";
 
 // Mesmos ícones e tintas do formulário do web.
 const EMOJIS = ["📚", "🏃", "💼", "💰", "🎯", "💪", "🧘", "✈", "🎨", "💧", "📷", "🎓"];
-const COLORS = ["var(--primary)", "var(--accent)", "#5fd0a3", "#155a44", "#e06a50", "#c98a10", "#b4472f", "#6B7280"];
+const COLORS = ["var(--primary)", "var(--accent)", "#a78bfa", "#6d28d9", "#c084fc", "#ddd6fe", "#9333ea", "#6B7280"];
 
 type LongFilter = "all" | "ongoing" | "completed";
 

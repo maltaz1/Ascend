@@ -12,7 +12,7 @@ export interface Appointment {
   endTime: string;   // ISO 8601 format: "HH:mm"
   date: string;      // ISO 8601 format: "YYYY-MM-DD"
   category?: string;
-  color: string;     // Hex color code (e.g., "#9fe3c6")
+  color: string;     // Hex color code (e.g., "#c4b5fd")
   createdAt: string;
 }
 
@@ -41,13 +41,13 @@ export interface CalendarNoteFormData {
 
 // Cores predefinidas para categorias
 export const APPOINTMENT_COLORS = [
-  { name: "Laranja", value: "#9fe3c6" },
-  { name: "Vermelho", value: "#155a44" },
-  { name: "Verde", value: "#5fd0a3" },
-  { name: "Azul", value: "#1d7358" },
-  { name: "Roxo", value: "#3fae9a" },
-  { name: "Rosa", value: "#e06a50" },
-  { name: "Cyan", value: "#d3f3e5" },
+  { name: "Laranja", value: "#c4b5fd" },
+  { name: "Vermelho", value: "#6d28d9" },
+  { name: "Verde", value: "#a78bfa" },
+  { name: "Azul", value: "#7c3aed" },
+  { name: "Roxo", value: "#A855F7" },
+  { name: "Rosa", value: "#c084fc" },
+  { name: "Cyan", value: "#ddd6fe" },
   { name: "Amarelo", value: "#fde68a" },
 ] as const;
 

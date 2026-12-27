@@ -6,72 +6,72 @@ import { Platform } from "react-native";
 // Escuro = "Ledger Noturno" (padrão do site), claro = "Caderno Diurno".
 const dark = {
   mode: "dark" as "light" | "dark",
-  primary: "#23885f",
-  primaryPressed: "#1d7358",
+  primary: "#8b5cf6",
+  primaryPressed: "#7c3aed",
   primaryForeground: "#ffffff",
-  // Fundo sólido de botão com texto branco: 5,7:1 nos dois temas (o #23885f dá só 4,4:1).
-  primarySolid: "#1d7358",
+  // Fundo sólido de botão com texto branco: 5,7:1 nos dois temas (o #8b5cf6 dá só 4,2:1).
+  primarySolid: "#7c3aed",
   dangerSolid: "#dc2626", // fundo de botão de perigo com texto branco (4,8:1)
   onScene: "#ffffff", // texto sobre a paisagem/ilustração, sempre branco, nos dois temas
-  primarySoft: "rgba(35, 136, 95, 0.12)",
-  primaryBorder: "rgba(35, 136, 95, 0.55)",
-  primaryInk: "#6fd6ad",
-  accent: "#9fe3c6",
-  accentSoft: "rgba(159, 227, 198, 0.10)",
-  accentBorder: "rgba(159, 227, 198, 0.55)",
-  blue: "#1d7358",
-  cyan: "#d3f3e5",
-  pink: "#f08a70",
-  orange: "#f2b134",
-  // Paleta Menta: fundo quase preto, cartões um tom acima, verde menta em cor sólida.
-  bg: "#0a0d0c",
-  surface: "#151b19",
-  surfaceAlt: "#101514",
-  raised: "#1d2522", // linhas dentro de cartões
-  border: "#27312d",
-  field: "#1d2522",
-  track: "#27312d", // trilho de anéis e barras
-  hero: "#122620", // cartão de destaque (progresso, saldo, nível)
-  heroBorder: "#23473a",
-  ink: "#f2f8f5",
-  inkMuted: "#9fb3ab",
-  success: "#5fd0a3",
+  primarySoft: "rgba(139, 92, 246, 0.12)",
+  primaryBorder: "rgba(139, 92, 246, 0.55)",
+  primaryInk: "#b69cfb",
+  accent: "#c4b5fd",
+  accentSoft: "rgba(196, 181, 253, 0.10)",
+  accentBorder: "rgba(196, 181, 253, 0.55)",
+  blue: "#7c3aed",
+  cyan: "#ddd6fe",
+  pink: "#c084fc",
+  orange: "#6d28d9",
+  // Novo design: fundo roxo bem escuro, cartões um tom acima, violeta da logo em cor sólida.
+  bg: "#0f0d18",
+  surface: "#1b1828",
+  surfaceAlt: "#15131f",
+  raised: "#242036", // linhas dentro de cartões
+  border: "#2a2638",
+  field: "#242036",
+  track: "#2a2638", // trilho de anéis e barras
+  hero: "#1f1936", // cartão de destaque (progresso, saldo, nível)
+  heroBorder: "#3a3060",
+  ink: "#f6f5fb",
+  inkMuted: "#a9a6c0",
+  success: "#a78bfa",
   danger: "#f87171", // vermelho só para perigo e erro (texto/ícone)
-  warning: "#f2b134",
+  warning: "#c4b5fd",
   shadow: "rgba(0, 0, 0, 0.32)", // --ledger-paper-shadow
-  glowTop: "rgba(35, 136, 95, 0.13)",
-  glowBottom: "rgba(159, 227, 198, 0.06)",
-  overlay: "rgba(4, 7, 6, 0.5)",
+  glowTop: "rgba(139, 92, 246, 0.13)",
+  glowBottom: "rgba(196, 181, 253, 0.06)",
+  overlay: "rgba(8, 6, 16, 0.5)",
 };
 
 const light: typeof dark = {
   ...dark,
   mode: "light",
-  primarySoft: "rgba(35, 136, 95, 0.09)",
-  primaryInk: "#1d7358",
-  accent: "#1d7358",
-  accentSoft: "rgba(29, 115, 88, 0.08)",
-  accentBorder: "rgba(29, 115, 88, 0.5)",
-  success: "#1d7358",
-  warning: "#8a5a06", // texto sobre branco: 5,9:1
-  cyan: "#1d7358",
-  pink: "#b4472f",
+  primarySoft: "rgba(139, 92, 246, 0.08)",
+  primaryInk: "#6d3fd6",
+  accent: "#7c3aed",
+  accentSoft: "rgba(124, 58, 237, 0.08)",
+  accentBorder: "rgba(124, 58, 237, 0.5)",
+  success: "#6d3fd6",
+  warning: "#7c3aed",
+  cyan: "#7c3aed", // texto sobre branco: 5,7:1
+  pink: "#9333ea", // texto sobre branco: 5,4:1
   danger: "#b91c1c", // 6,5:1 sobre branco
-  bg: "#f2f8f4",
+  bg: "#f4f1ea",
   surface: "#ffffff",
-  surfaceAlt: "#e9f2ec",
-  raised: "#f6faf7",
-  border: "#dcebe2",
+  surfaceAlt: "#efece3",
+  raised: "#f7f5f0",
+  border: "#e6e1d7",
   field: "#ffffff",
-  track: "#dde9e2",
-  hero: "#d9f0e5",
-  heroBorder: "#b9dfcd",
-  ink: "#17302a",
-  inkMuted: "#4d665f",
-  shadow: "rgba(23, 48, 42, 0.16)",
-  glowTop: "rgba(35, 136, 95, 0.10)",
-  glowBottom: "rgba(242, 177, 52, 0.07)",
-  overlay: "rgba(23, 48, 42, 0.35)",
+  track: "#e5e0d5", // --border-subtle do Caderno Diurno
+  hero: "#ece5fb",
+  heroBorder: "#d7c9f7",
+  ink: "#1c1917",
+  inkMuted: "#57534e",
+  shadow: "rgba(28, 25, 23, 0.18)",
+  glowTop: "rgba(139, 92, 246, 0.10)",
+  glowBottom: "rgba(139, 92, 246, 0.05)",
+  overlay: "rgba(28, 25, 23, 0.35)",
 };
 
 export type Theme = typeof dark;
@@ -93,7 +93,7 @@ export const fonts = {
 };
 
 // Paleta de gráficos do web (--chart-1..5).
-export const chartColors = ["#23885f", "#f2b134", "#5fd0a3", "#e06a50", "#9fe3c6"];
+export const chartColors = ["#8b5cf6", "#c4b5fd", "#a78bfa", "#7c3aed", "#c084fc"];
 
 type ThemeState = { theme: Theme; toggleTheme: () => void };
 
@@ -132,27 +132,27 @@ export function useThemeToggle(): () => void {
   return useContext(ThemeContext).toggleTheme;
 }
 
-// Cores roxas salvas antes da paleta Menta (e pelo site) viram o tom equivalente.
-// As demais cores escolhidas pela pessoa ficam como estão.
-const LEGACY: Record<string, string> = {
-  "#8b5cf6": "#23885f",
-  "#7c3aed": "#1d7358",
-  "#6d28d9": "#155a44",
-  "#a78bfa": "#5fd0a3",
-  "#c4b5fd": "#9fe3c6",
-  "#ddd6fe": "#2f8f83",
-  "#c084fc": "#e06a50",
-  "#9333ea": "#b4472f",
-};
-export function fromLegacy(color: string): string {
-  return LEGACY[color.toLowerCase()] ?? color;
+// Qualquer cor fora da faixa do roxo (azul-índigo a magenta) é trocada por um tom de roxo,
+// sempre o mesmo para a mesma cor. Cinzas e brancos ficam como estão.
+const PURPLES = ["#8b5cf6", "#a78bfa", "#c4b5fd", "#7c3aed", "#c084fc", "#9333ea", "#ddd6fe"];
+export function toPurple(color: string): string {
+  const m = color.match(/^#([0-9a-f]{6})$/i);
+  if (!m) return color;
+  const n = parseInt(m[1], 16);
+  const r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+  if (d < 0.08) return color; // cinza ou branco
+  let h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h = (h * 60 + 360) % 360;
+  if (h >= 235 && h <= 320) return color; // já é roxo
+  return PURPLES[n % PURPLES.length];
 }
 
 // O web grava cores de hábitos/metas como "var(--accent)" ou hex.
 export function resolveColor(color: string | undefined, theme: Theme): string {
   if (!color) return theme.primary;
   const match = color.match(/^var\(--([\w-]+)\)$/);
-  if (!match) return fromLegacy(color);
+  if (!match) return toPurple(color);
   switch (match[1]) {
     case "accent":
     case "chart-2":

@@ -12,7 +12,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#0b0f0e",
+        "backgroundColor": "#12111a",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
@@ -35,7 +35,7 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#23885f"
+          "color": "#8b5cf6"
         }
       ],
       [
@@ -52,7 +52,7 @@
           "image": "./assets/splash-logo.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#0a0d0c"
+          "backgroundColor": "#0f0c1f"
         }
       ],
       "expo-web-browser"
@@ -61,7 +61,7 @@
     "experiments": {
       "typedRoutes": true
     },
-    "backgroundColor": "#0b0f0e",
+    "backgroundColor": "#12111a",
     "owner": "ascendprod",
     "extra": {
       "router": {

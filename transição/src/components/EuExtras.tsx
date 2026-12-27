@@ -220,7 +220,7 @@ function buildMissions(stats: AttrStat[], week: Week, data: AppData): Mission[] 
       detail: "Marque pelo menos uma tarefa ou hábito em 5 dias diferentes.",
       value: week.activeDays,
       goal: 5,
-      color: "#23885f",
+      color: "#8b5cf6",
     },
     {
       icon: "alert-circle-outline",

@@ -53,9 +53,9 @@ export interface Insight {
 const DAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 
 const PRIORITY_COLORS: Record<string, string> = {
-  high: "#e06a50",
-  medium: "#f2b134",
-  low: "#23885f",
+  high: "#ddd6fe",
+  medium: "#a78bfa",
+  low: "#7c3aed",
 };
 
 const PRIORITY_LABELS: Record<string, string> = {
@@ -285,7 +285,7 @@ export function generateInsights(
       icon: trend.direction === "up" ? "📈" : "📉",
       title: trend.direction === "up" ? "Evolução positiva" : "Atenção à consistência",
       detail: directionText,
-      color: trend.direction === "up" ? "#5fd0a3" : "#9fe3c6",
+      color: trend.direction === "up" ? "#a78bfa" : "#c4b5fd",
     });
   }
 
@@ -299,7 +299,7 @@ export function generateInsights(
       icon: "🏆",
       title: `Seu melhor dia é ${bestDay.day}`,
       detail: `${bestDay.completed} de ${bestDay.total} tarefas concluídas (taxa de ${bestDay.rate}%) nas últimas 8 semanas`,
-      color: "#23885f",
+      color: "#8B5CF6",
     });
   }
 
@@ -311,7 +311,7 @@ export function generateInsights(
       icon: "⚡",
       title: "Ritmo acima da média",
       detail: `Você está completando em média ${pace} atividades por dia nos últimos 30 dias`,
-      color: "#d3f3e5",
+      color: "#ddd6fe",
     });
   }
 
@@ -320,7 +320,7 @@ export function generateInsights(
       icon: "🔥",
       title: "Streak de destaque",
       detail: `${globalStreak} dias seguidos ativo${globalStreak > 1 ? "s" : ""} — continue assim!`,
-      color: "#9fe3c6",
+      color: "#c4b5fd",
     });
   }
 

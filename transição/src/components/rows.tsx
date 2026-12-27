@@ -27,7 +27,7 @@ import { Glyph } from "@/components/Glyph";
 const PRIORITY_LABEL: Record<Task["priority"], string> = { low: "Baixa", medium: "Média", high: "Alta" };
 
 export function priorityColor(priority: Task["priority"], theme: ReturnType<typeof useTheme>): string {
-  return { low: theme.primaryInk, medium: "#f2b134", high: "#e06a50" }[priority];
+  return { low: theme.blue, medium: theme.primaryInk, high: "#ede9fe" }[priority];
 }
 
 export async function toggleTask(task: Task) {

@@ -83,7 +83,7 @@ export function Glass({ children, style, tint, interactive, refract, ...props }:
 
   // Android: sem desfoque de fundo nativo, fica translúcido com a borda clara.
   const android: ViewStyle = {
-    backgroundColor: tint ? withAlpha(tint, 0.82) : dark ? "rgba(24, 33, 30, 0.80)" : "rgba(255, 255, 255, 0.78)",
+    backgroundColor: tint ? withAlpha(tint, 0.82) : dark ? "rgba(34, 31, 52, 0.80)" : "rgba(255, 255, 255, 0.78)",
     borderWidth: 1,
     borderColor: dark ? "rgba(255, 255, 255, 0.28)" : "rgba(255, 255, 255, 0.95)",
     overflow: "hidden",

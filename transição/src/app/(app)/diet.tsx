@@ -29,13 +29,13 @@ import { fonts, resolveColor, useTheme } from "@/theme";
 // Mesmos tipos de refeição de pages/Diet.tsx.
 const MEAL_TYPES = {
   breakfast: { label: "Café da manhã", icon: "cafe-outline", color: "var(--accent)" },
-  lunch: { label: "Almoço", icon: "restaurant-outline", color: "#5fd0a3" },
+  lunch: { label: "Almoço", icon: "restaurant-outline", color: "#a78bfa" },
   dinner: { label: "Jantar", icon: "moon-outline", color: "var(--primary)" },
-  snack: { label: "Lanche", icon: "nutrition-outline", color: "#e06a50" },
+  snack: { label: "Lanche", icon: "nutrition-outline", color: "#c084fc" },
 } as const;
 type MealType = keyof typeof MEAL_TYPES;
 
-const WATER_COLOR = "#9fe3c6";
+const WATER_COLOR = "#c4b5fd";
 
 export default function DietScreen() {
   return (
@@ -81,7 +81,7 @@ function Diet() {
 
   const rings = [
     { label: "Proteína", value: nutrition.protein, goal: settings.proteinGoal, color: theme.success },
-    { label: "Carboidratos", value: nutrition.carbs, goal: settings.carbsGoal, color: "#9fe3c6" },
+    { label: "Carboidratos", value: nutrition.carbs, goal: settings.carbsGoal, color: "#c4b5fd" },
     { label: "Gordura", value: nutrition.fat, goal: settings.fatGoal, color: theme.pink },
   ];
 
@@ -104,32 +104,32 @@ function Diet() {
       <HeroCard>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt variant="caption" color={theme.inkMuted}>
+            <Txt variant="caption" color="#ddd6fe">
               {greeting()}, {data.user.name || "Usuário"} · {longDate()}
             </Txt>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 38 }} color={theme.ink}>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 38 }} color="#fff">
               {Math.abs(remaining).toLocaleString("pt-BR")}
             </Txt>
-            <Txt variant="label" color={theme.inkMuted}>
+            <Txt variant="label" color="#ddd6fe">
               {remaining >= 0 ? "kcal restantes" : "kcal acima da meta"} · meta {settings.dailyCalorieGoal.toLocaleString("pt-BR")}
             </Txt>
           </View>
           <Pressable
             onPress={() => setShowSettings(true)}
             accessibilityLabel="Ajustar metas de dieta"
-            style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: theme.heroBorder }}
+            style={{ width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: "rgba(255,255,255,0.25)" }}
           >
-            <Ionicons name="settings-outline" size={20} color={theme.ink} />
+            <Ionicons name="settings-outline" size={20} color="#fff" />
           </Pressable>
         </View>
-        <ProgressBar percent={calPercent} height={8} color={nutrition.calories > settings.dailyCalorieGoal ? theme.danger : theme.primary} />
+        <ProgressBar percent={calPercent} height={8} color={nutrition.calories > settings.dailyCalorieGoal ? theme.danger : "#fff"} />
         <View style={{ flexDirection: "row", gap: 12 }}>
           {rings.slice(0, 3).map(r => (
             <View key={r.label} style={{ flex: 1, gap: 6 }}>
-              <Txt variant="caption" color={theme.inkMuted}>
+              <Txt variant="caption" color="#ddd6fe">
                 {r.label}
               </Txt>
-              <Txt variant="label" color={theme.ink} style={{ fontFamily: fonts.bodyBold }}>
+              <Txt variant="label" color="#fff" style={{ fontFamily: fonts.bodyBold }}>
                 {Math.round(r.value)} / {r.goal} g
               </Txt>
               <ProgressBar percent={(r.value / Math.max(1, r.goal)) * 100} height={5} color={r.color} />

@@ -20,15 +20,15 @@ type Mode = "login" | "signup";
 
 // O login é sempre no visual noturno, nos dois temas: o fundo é a paisagem escura e o cartão é escuro.
 const NIGHT = {
-  bg: "#0a0d0c",
-  card: "#151b19",
-  border: "#52655e", // moldura dos campos (contraste >= 3:1 sobre o cartão)
-  ink: "#f2f8f5",
-  muted: "#9fb3ab",
-  primary: "#23885f",
-  primaryInk: "#6fd6ad",
+  bg: "#0f0d18",
+  card: "#1b1828",
+  border: "#5b5578", // moldura dos campos (contraste >= 3:1 sobre o cartão)
+  ink: "#f6f5fb",
+  muted: "#a9a6c0",
+  primary: "#8b5cf6",
+  primaryInk: "#b69cfb",
   danger: "#f87171",
-  success: "#5fd0a3",
+  success: "#a78bfa",
 };
 
 const PASSWORD_RULES = [
@@ -172,7 +172,7 @@ export default function LoginScreen() {
                   ASCEND
                 </Txt>
               </View>
-              <Txt color="#e3f6ee" style={{ textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>
+              <Txt color="#e6defc" style={{ textAlign: "center", textShadowColor: "rgba(0,0,0,0.35)", textShadowRadius: 8 }}>
                 Sua rotina, um nível de cada vez.
               </Txt>
             </View>
@@ -184,9 +184,9 @@ export default function LoginScreen() {
                 borderRadius: 28,
                 width: "100%",
                 maxWidth: 440,
-                backgroundColor: "rgba(21, 27, 25,0.94)",
+                backgroundColor: "rgba(27,24,40,0.94)",
                 borderWidth: 1,
-                borderColor: "#27312d",
+                borderColor: "#2a2638",
               }}
             >
               <NightTabs
@@ -201,11 +201,11 @@ export default function LoginScreen() {
               <SocialButton label={mode === "login" ? "Entrar com Google" : "Criar conta com Google"} loading={social === "google"} disabled={loading || social !== null} onPress={() => void handleSocial("google")} />
 
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <View style={{ flex: 1, height: 1, backgroundColor: "#2f3c37" }} />
+                <View style={{ flex: 1, height: 1, backgroundColor: "#3a3550" }} />
                 <Txt variant="caption" color={NIGHT.muted}>
                   ou use seu e-mail
                 </Txt>
-                <View style={{ flex: 1, height: 1, backgroundColor: "#2f3c37" }} />
+                <View style={{ flex: 1, height: 1, backgroundColor: "#3a3550" }} />
               </View>
 
               {mode === "signup" && <NightField label="Nome" placeholder="Seu nome" value={name} onChangeText={setName} autoComplete="name" />}
@@ -270,7 +270,7 @@ export default function LoginScreen() {
                         setAcceptTerms(v);
                         if (errors.terms) setErrors(e => ({ ...e, terms: undefined }));
                       }}
-                      trackColor={{ false: "#52655e", true: NIGHT.primary }}
+                      trackColor={{ false: "#5b5578", true: NIGHT.primary }}
                       thumbColor="#fff"
                       {...({ activeThumbColor: "#fff" } as object)}
                     />
@@ -322,7 +322,7 @@ function FieldError({ text }: { text: string }) {
 // Abas Entrar / Criar conta no visual noturno.
 function NightTabs({ options, value, onChange }: { options: { value: Mode; label: string }[]; value: Mode; onChange: (v: Mode) => void }) {
   return (
-    <View style={{ flexDirection: "row", backgroundColor: "#101514", borderRadius: 24, padding: 4 }}>
+    <View style={{ flexDirection: "row", backgroundColor: "#15131f", borderRadius: 24, padding: 4 }}>
       {options.map(option => {
         const active = option.value === value;
         return (
@@ -331,7 +331,7 @@ function NightTabs({ options, value, onChange }: { options: { value: Mode; label
             onPress={() => onChange(option.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: active ? "#1d7358" : "transparent" }}
+            style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: active ? "#7c3aed" : "transparent" }}
           >
             <Txt style={{ fontFamily: fonts.bodySemi, fontSize: 14 }} color={active ? "#ffffff" : NIGHT.muted}>
               {option.label}
@@ -354,7 +354,7 @@ function NightField({ label, error, right, ...props }: TextInputProps & { label:
       <Txt variant="marginalia" color={NIGHT.muted}>
         {label}
       </Txt>
-      <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderColor, borderRadius: 14, backgroundColor: "#101514", paddingLeft: 12, paddingRight: right ? 4 : 12 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", borderWidth: 1.5, borderColor, borderRadius: 14, backgroundColor: "#15131f", paddingLeft: 12, paddingRight: right ? 4 : 12 }}>
         <TextInput
           placeholderTextColor={NIGHT.muted}
           accessibilityLabel={label}
